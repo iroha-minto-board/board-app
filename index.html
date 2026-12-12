@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-oyEV5ayXDEXZRTgraitdH5kvDMbZd9rt8oRh87v/IRs='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-wEk8xsqmN7AuZ4tg78K/x4KR7cQGiFuMueQF4UGAFRg='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント掲示板</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -143,19 +143,10 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .forget-btn{margin:0 0 4px 8px;padding:3px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font:inherit;font-size:11px;cursor:pointer}#sync{display:inline-block;min-height:18px}
 .gate small{display:block;color:var(--muted);margin:8px 0}.send-status{font-size:13px;color:var(--muted);margin:8px}
 @media(max-width:600px){.gate{margin:0 10px}}
-.back-to-top{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--accent);border-radius:99px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13px;font-weight:700;box-shadow:0 2px 8px #1d2b2633;cursor:pointer}
+.back-to-top{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(6px + env(safe-area-inset-bottom));z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--accent);border-radius:99px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13px;font-weight:700;box-shadow:0 2px 8px #1d2b2633;cursor:pointer}
 .back-to-top:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-#main:has(#v-chat.on,#v-leaders.on) + .back-to-top{bottom:calc(99px + env(safe-area-inset-bottom))}
-#main:has(#v-chat.on .compose:not(.closed),#v-leaders.on .compose:not(.closed)) + .back-to-top{bottom:calc(207px + env(safe-area-inset-bottom))}
-.md summary.has-stamp h2{flex:1;min-width:0;overflow-wrap:anywhere}
-.proposal-stamp{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
-.proposal-stamp span{display:grid;place-items:center;width:36px;height:36px;border:2px dashed currentColor;border-radius:50%;font-size:12px;line-height:1;font-weight:800;pointer-events:none}
-.proposal-stamp[data-state]:not([data-state=""]) span{border:3px double currentColor;transform:rotate(-10deg);font-size:20px}
-.proposal-stamp[data-state="hold"]{color:#775100}
-.proposal-stamp[data-state="reject"]{color:#a12a41}
-.proposal-stamp[data-state="adopt"]{color:#236548}
-.proposal-stamp select{position:absolute;inset:0;width:100%;height:100%;font-size:16px;opacity:0;cursor:pointer}
-.proposal-stamp:focus-within{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+#main:has(+ .back-to-top:not([hidden])) .view.on .compose .open{margin-left:76px;width:calc(100% - 76px)}
+#main:has(+ .back-to-top:not([hidden])) .view.on .compose .row,#main:has(+ .back-to-top:not([hidden])) .view.on .compose .hint{margin-left:76px}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 </head>
@@ -849,16 +840,26 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   }
   function draw(){ syncLabel(); drawHome(); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
-  function syncTopButton(){topButton.hidden=mainScroll.hidden||mainScroll.scrollTop<=80;}
+  function atChatEnd(){return mainScroll.scrollHeight-mainScroll.clientHeight-mainScroll.scrollTop<=8;}
+  function syncTopButton(){
+    var down=view==="chat", direction=down?"down":"up";
+    if(topButton.dataset.direction!==direction){
+      topButton.dataset.direction=direction;
+      topButton.setAttribute("aria-label",down?"最新のコメントへ戻る":"ページの先頭へ戻る");
+      topButton.querySelector("span").textContent=down?"↓":"↑";
+      topButton.lastChild.nodeValue=down?" 下へ":" 上へ";
+    }
+    topButton.hidden=mainScroll.hidden||(down?atChatEnd():mainScroll.scrollTop<=80);
+  }
   mainScroll.addEventListener("scroll",syncTopButton,{passive:true});
   topButton.addEventListener("click",function(){
     var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-    mainScroll.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+    mainScroll.scrollTo({top:view==="chat"?mainScroll.scrollHeight:0,behavior:reduce?"auto":"smooth"});
   });
   function go(name,position){
     view=name; document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+name);});
     document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.v===name));});
-    mainScroll.scrollTop=typeof position==="number"?position:0;
+    mainScroll.scrollTop=Number.isFinite(position)?position:(name==="chat"?mainScroll.scrollHeight:0);
     syncTopButton();
   }
   document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.v);});});
@@ -1012,11 +1013,13 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
         var cp=document.querySelector(id+" .compose"), ta=cp&&cp.querySelector("textarea");
         return {id:id,value:ta?ta.value:"",open:cp&&!cp.classList.contains("closed")};
       });
-      showData(res,mainScroll.scrollTop);
+      var followChat=view==="chat"&&atChatEnd();
+      showData(res,followChat?undefined:mainScroll.scrollTop);
       drafts.forEach(function(d){
         var cp=document.querySelector(d.id+" .compose");
         if(cp){cp.querySelector("textarea").value=d.value;if(d.open)cp.classList.remove("closed");}
       });
+      if(followChat){mainScroll.scrollTop=mainScroll.scrollHeight;syncTopButton();}
     }catch(e){if(version===epoch)sync.textContent=failure(e.status);}
     finally{loading=false;rf.disabled=false;rf.textContent="↻ 更新";}
   }
