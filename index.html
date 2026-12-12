@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-UDvC2eqv6dZUwtfhrwr+PkLqfhMI6rtCpitwZvWboIg='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-nAhTfxPB0c1FeEdOaukPAvJS08I2mOo+zbPuoCXmWHE='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -148,6 +148,16 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .back-to-top:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #main:has(+ .back-to-top:not([hidden])) .view.on .compose .open{margin-left:76px;width:calc(100% - 76px)}
 #main:has(+ .back-to-top:not([hidden])) .view.on .compose .row,#main:has(+ .back-to-top:not([hidden])) .view.on .compose .hint{margin-left:76px}
+.md summary.has-stamp h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.proposal-stamps{margin-left:auto;display:flex;flex:0 1 auto;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:45%}
+.proposal-stamp{min-width:38px;display:grid;justify-items:center;color:var(--muted);font-size:11px;line-height:1.25}
+.proposal-stamp span{display:grid;place-items:center;width:32px;height:32px;border:3px double currentColor;border-radius:50%;font-size:19px;font-weight:800;transform:rotate(-10deg)}
+.proposal-stamp small{font-size:10px;text-align:center;overflow-wrap:anywhere}
+.proposal-stamp[data-state="hold"]{color:#775100}
+.proposal-stamp[data-state="reject"]{color:#a12a41}
+.proposal-stamp[data-state="adopt"]{color:#236548}
+.stamp-guide{max-width:720px;margin:0 auto 8px;color:var(--muted);font-size:12px}
+.stamp-unmatched li{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 </head>
@@ -789,46 +799,84 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       t.parentNode.replaceChild(wrap,t);
     });
   }
-  var stampValues={"":"判定",hold:"保",reject:"不",adopt:"採"};
-  var stampStates=new Map();
-  function addProposalStamp(summary,title,index){
-    var label=title.textContent.trim();
-    var headingKey=encodeURIComponent(label);
-    var storageKey="iroha-minto-board-app:proposal-stamp:v1:"+headingKey+":"+index;
-    var badge=el("span","proposal-stamp"), face=el("span"), select=el("select");
-    face.setAttribute("aria-hidden","true");
-    select.setAttribute("aria-label",label+"の判定（この端末のみ）");
-    [["","未判定"],["hold","保留"],["reject","不採用"],["adopt","採用"]].forEach(function(pair){
-      var option=el("option",null,pair[1]); option.value=pair[0]; select.appendChild(option);
+  function proposalKey(title){
+    return dn(title).normalize("NFKC").replace(/^\s*\d{4}-\d{2}-\d{2}\s*\/\s*[^/]+\s*\/\s*/,"").replace(/\s+/g,"");
+  }
+  var stampLabels={"保":"保留","不":"不採用","採":"採用"}, stampColors={"保":"hold","不":"reject","採":"adopt"};
+  function parseSharedStamps(){
+    var raw=(data.STAMPS||{}).md;
+    if(!raw||!window.marked)return [];
+    return marked.lexer(raw).filter(function(t){return t.type==="table";}).flatMap(function(t){
+      var heads=t.header.map(function(c){return c.text.trim();});
+      var ix=["日付","提案","スタンプ","付けた人","反映した人","メモ"].map(function(key){return heads.indexOf(key);});
+      if(ix[1]<0||ix[2]<0||ix[3]<0)return [];
+      return t.rows.map(function(row){
+        var v=ix.map(function(i){return row[i]?row[i].text.trim():"";});
+        return {date:v[0],title:v[1],stamp:v[2],actor:v[3],proxy:v[4],memo:v[5]};
+      }).filter(function(row){return row.title&&row.actor&&Object.hasOwn(stampLabels,row.stamp);});
     });
-    function paint(state){select.value=state; badge.dataset.state=state; face.textContent=stampValues[state];}
-    var state=stampStates.get(storageKey)||"";
-    if(!stampStates.has(storageKey)){try{state=localStorage.getItem(storageKey)||"";}catch(e){}}
-    paint(Object.hasOwn(stampValues,state)?state:"");
-    select.addEventListener("click",function(e){e.stopPropagation();});
-    select.addEventListener("keydown",function(e){e.stopPropagation();});
-    select.addEventListener("change",function(){
-      var next=select.value; stampStates.set(storageKey,next); paint(next);
-      try{if(next)localStorage.setItem(storageKey,next);else localStorage.removeItem(storageKey);}catch(e){}
-    });
-    badge.append(face,select); summary.classList.add("has-stamp"); summary.appendChild(badge);
+  }
+  function stampMatches(title,keys){
+    var key=proposalKey(title);
+    if(keys.get(key)===1)return [key];
+    var m=/^(.*)\(([^()]*・[^()]*)\)$/.exec(key);
+    if(!m)return [];
+    var group=m[2].split("・").map(function(part){return m[1]+"("+part+")";});
+    return group.every(function(k){return keys.get(k)===1;})?group:[];
+  }
+  function stampBadge(record){
+    var badge=el("span","proposal-stamp"), actor=dn(record.actor);
+    badge.dataset.state=stampColors[record.stamp];
+    var label=[actor+"："+stampLabels[record.stamp],record.date];
+    if(record.proxy&&record.proxy!==record.actor)label.push("反映："+dn(record.proxy));
+    if(record.memo)label.push(record.memo);
+    badge.title=label.filter(Boolean).join(" ／ ");badge.setAttribute("role","img");badge.setAttribute("aria-label",badge.title);
+    badge.append(el("span",null,record.stamp),el("small",null,actor));return badge;
+  }
+  function addProposalStamp(summary,records){
+    if(!records||!records.size)return;
+    var badges=el("span","proposal-stamps");
+    records.forEach(function(record){badges.appendChild(stampBadge(record));});
+    summary.classList.add("has-stamp"); summary.appendChild(badges);
   }
   function drawMd(id,name){
     var v=document.getElementById(id); v.replaceChildren(); var box=el("div","md"); var md=name.split("+").map(function(n){return (data[n]||{}).md||"";}).filter(Boolean).join("\n\n---\n\n");
-    var proposalTitles=new Map();
+    var proposalRecords=new Map(), unmatchedStamps=[];
     if(!md){box.appendChild(el("p","empty","まだ同期されていません。")); }
     else if(window.marked&&window.DOMPurify){ box.appendChild(DOMPurify.sanitize(marked.parse(md),{RETURN_DOM_FRAGMENT:true,ALLOWED_TAGS:["a","p","h1","h2","h3","h4","h5","h6","strong","em","del","code","pre","ul","ol","li","blockquote","table","thead","tbody","tr","th","td","br","hr"],ALLOWED_ATTR:["href","title","start"],ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false})); box.querySelectorAll("a").forEach(function(a){
         var raw=a.getAttribute("href")||"";
         if(/^[A-Z][A-Z-]+\.md(?:#[\w-]+)?$/.test(raw))a.href=REPO_URL+"/blob/main/"+raw;
         else if(!/^https:\/\//i.test(raw))a.removeAttribute("href");
-        a.target="_blank";a.rel="noopener noreferrer";}); box.querySelectorAll("h2").forEach(function(h){var m=/(?:^|[\/\s(（])(Claude|Shine|Muse|Grok|Gemini)(?=[\s\/(（)）]|$)/.exec(h.textContent); if(m){var i=avatar(m[1],true); i.style.marginRight="8px"; i.style.verticalAlign="middle"; h.insertBefore(i,h.firstChild);} }); var keepName=false; Array.prototype.slice.call(box.childNodes).forEach(function(ch){ if(ch.nodeName==="H2")keepName=/呼び名|キャラ/.test(ch.textContent); if(ch.nodeName==="H1"||ch.nodeName==="HR")keepName=false; if(keepName)return; var tw=document.createTreeWalker(ch,NodeFilter.SHOW_TEXT,null); var ns=[]; while(tw.nextNode())ns.push(tw.currentNode); if(ch.nodeType===3)ns.push(ch); ns.forEach(function(nd){var pn=nd.parentNode&&nd.parentNode.nodeName; if(pn==="A"||pn==="CODE"||pn==="PRE")return; nd.nodeValue=dn(nd.nodeValue);}); }); cardTables(box); var kids=Array.prototype.slice.call(box.childNodes); var out=document.createDocumentFragment(); var cur=null; var secBox=null;
+        a.target="_blank";a.rel="noopener noreferrer";}); box.querySelectorAll("h2").forEach(function(h){var m=/(?:^|[\/\s(（])(Claude|Shine|Muse|Grok|Gemini)(?=[\s\/(（)）]|$)/.exec(h.textContent); if(m){var i=avatar(m[1],true); i.style.marginRight="8px"; i.style.verticalAlign="middle"; h.insertBefore(i,h.firstChild);} }); var keepName=false; Array.prototype.slice.call(box.childNodes).forEach(function(ch){ if(ch.nodeName==="H2")keepName=/呼び名|キャラ/.test(ch.textContent); if(ch.nodeName==="H1"||ch.nodeName==="HR")keepName=false; if(keepName)return; var tw=document.createTreeWalker(ch,NodeFilter.SHOW_TEXT,null); var ns=[]; while(tw.nextNode())ns.push(tw.currentNode); if(ch.nodeType===3)ns.push(ch); ns.forEach(function(nd){var pn=nd.parentNode&&nd.parentNode.nodeName; if(pn==="A"||pn==="CODE"||pn==="PRE")return; nd.nodeValue=dn(nd.nodeValue);}); }); cardTables(box);
+      if(name==="PROPOSALS"){
+        var keys=new Map();
+        Array.from(box.children).filter(function(n){return n.nodeName==="H2";}).forEach(function(n){var k=proposalKey(n.textContent);keys.set(k,(keys.get(k)||0)+1);});
+        parseSharedStamps().forEach(function(record){
+          var matches=stampMatches(record.title,keys);
+          if(!matches.length){unmatchedStamps.push(record);return;}
+          matches.forEach(function(k){
+            var byActor=proposalRecords.get(k)||new Map(), actor=dn(record.actor).normalize("NFKC"), old=byActor.get(actor);
+            if(!old||old.date<=record.date)byActor.set(actor,record);
+            proposalRecords.set(k,byActor);
+          });
+        });
+      }
+      var kids=Array.prototype.slice.call(box.childNodes); var out=document.createDocumentFragment(); var cur=null; var secBox=null;
       function mk(label){ var d=document.createElement("details"); var sm=document.createElement("summary"); if(typeof label==="string"){ var sp=document.createElement("span"); sp.style.cssText="font-size:13px;color:var(--muted)"; sp.textContent=label; sm.appendChild(sp);} else {sm.appendChild(label); if(name==="PROPOSALS"){
-        var title=label.textContent.trim(), duplicate=proposalTitles.get(title)||0;
-        proposalTitles.set(title,duplicate+1); addProposalStamp(sm,label,duplicate);
+        addProposalStamp(sm,proposalRecords.get(proposalKey(label.textContent)));
       }} var sb=document.createElement("div"); sb.className="sec"; d.appendChild(sm); d.appendChild(sb); out.appendChild(d); return sb; }
       kids.forEach(function(n){ if(n.nodeName==="H2"){ secBox=mk(n); cur="h2"; } else if(n.nodeName==="HR"||n.nodeName==="H1"){ cur=null; secBox=null; out.appendChild(n); if(n.nodeName==="H1"&&/ミントの引き出し/.test(n.textContent))out.appendChild(drawerCard()); } else if(cur){ secBox.appendChild(n); } else if(n.nodeType===1){ secBox=mk("説明を見る"); cur="intro"; secBox.appendChild(n); } else { out.appendChild(n); } });
       box.appendChild(out); box.querySelectorAll(".sec").forEach(swipeify); }
     else { var pre=el("pre",null,md); pre.style.whiteSpace="pre-wrap"; box.appendChild(pre); }
+    if(name==="PROPOSALS"){
+      v.appendChild(el("p","stamp-guide",(data.STAMPS||{}).md===null?"共有スタンプを取得できません。「更新」で再確認できます。":"共有スタンプはスタッフの意見です。採用の確定は湊音ヒロが行います。"));
+      if(unmatchedStamps.length){
+        var extra=el("details","stamp-unmatched"), list=el("ul");
+        extra.appendChild(el("summary",null,"提案名が一致しないスタンプ（"+unmatchedStamps.length+"件）"));
+        unmatchedStamps.forEach(function(record){var row=el("li");row.append(el("span",null,record.title),stampBadge(record));list.appendChild(row);});
+        extra.appendChild(list);box.appendChild(extra);
+      }
+    }
     v.appendChild(box); foot(v);
   }
   function syncLabel(){
@@ -925,7 +973,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS"];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -996,7 +1044,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
   }
   async function download(secret){
-    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="READ"&&e.status===404)return "";throw e;});}));
+    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
   }
   function showData(res,position){
     var now=new Date().toISOString();
