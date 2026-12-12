@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-WPk/Nwgub6ez06CYAp2JvckTKNnqNulTY2dAeSdkPtU='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-oyEV5ayXDEXZRTgraitdH5kvDMbZd9rt8oRh87v/IRs='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント掲示板</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -30,6 +30,7 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.02em}
 main{flex:1;min-height:0;overflow-y:auto;padding:16px 16px 24px;-webkit-overflow-scrolling:touch}
 nav{display:flex;flex:none;background:var(--surface);border-bottom:1px solid var(--line)}
 nav button{flex:1;min-width:0;padding:10px 2px 8px;min-height:48px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:500;cursor:pointer;border-bottom:3px solid transparent}
+nav button[data-v="leaders"]{font-size:clamp(9px,2.7vw,13px);white-space:nowrap}
 nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 nav button:focus-visible,.chip:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section.view{display:none;max-width:720px;margin:0 auto}
@@ -144,8 +145,8 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 @media(max-width:600px){.gate{margin:0 10px}}
 .back-to-top{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;min-height:44px;padding:0 14px;border:1px solid var(--accent);border-radius:99px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13px;font-weight:700;box-shadow:0 2px 8px #1d2b2633;cursor:pointer}
 .back-to-top:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-#main:has(#v-chat.on) + .back-to-top{bottom:calc(99px + env(safe-area-inset-bottom))}
-#main:has(#v-chat.on .compose:not(.closed)) + .back-to-top{bottom:calc(207px + env(safe-area-inset-bottom))}
+#main:has(#v-chat.on,#v-leaders.on) + .back-to-top{bottom:calc(99px + env(safe-area-inset-bottom))}
+#main:has(#v-chat.on .compose:not(.closed),#v-leaders.on .compose:not(.closed)) + .back-to-top{bottom:calc(207px + env(safe-area-inset-bottom))}
 .md summary.has-stamp h2{flex:1;min-width:0;overflow-wrap:anywhere}
 .proposal-stamp{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
 .proposal-stamp span{display:grid;place-items:center;width:36px;height:36px;border:2px dashed currentColor;border-radius:50%;font-size:12px;line-height:1;font-weight:800;pointer-events:none}
@@ -179,6 +180,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 <nav hidden role="tablist" aria-label="表示の切り替え">
   <button role="tab" id="t-home" data-v="home" aria-selected="true">ホーム</button>
   <button role="tab" data-v="chat" aria-selected="false">トーク</button>
+  <button role="tab" id="t-leaders" data-v="leaders" aria-selected="false" aria-controls="v-leaders">リーダー</button>
   <button role="tab" data-v="cases" aria-selected="false">案件</button>
   <button role="tab" data-v="tasks" aria-selected="false">依頼</button>
   <button role="tab" data-v="res" aria-selected="false">調査</button>
@@ -188,6 +190,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 <main id="main" hidden>
   <section class="view on" id="v-home" aria-labelledby="t-home"></section>
   <section class="view" id="v-chat"></section>
+  <section class="view" id="v-leaders" aria-labelledby="t-leaders"></section>
   <section class="view" id="v-cases"></section>
   <section class="view" id="v-tasks"></section>
   <section class="view" id="v-res"></section>
@@ -653,6 +656,25 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var o={}; (((data.READ||{}).md)||"").split("\n").forEach(function(l){ var m=/^\|\s*(Claude|Shine|Muse|Gemini|Grok)\s*\|\s*(\d{4}-\d{2}-\d{2}) (\d{1,2}):(\d{2})\s*\|/.exec(l.trim()); if(m) o[m[1]]=m[2]+" "+(m[3].length<2?"0"+m[3]:m[3])+":"+m[4]; }); return o;
   }
   function readers(pt){ var rt=readTimes(); return ["Claude","Shine","Muse","Gemini","Grok"].filter(function(n){return rt[n]&&rt[n]>=pt;}); }
+  function drawLeaders(){
+    var v=document.getElementById("v-leaders"), box=el("div","chat"), lastDay="", inRecords=false;
+    v.replaceChildren();
+    ((data.LEADERS||{}).md||"").split(/\r?\n/).forEach(function(l){
+      var heading=/^(#{1,2})\s+(.+?)\s*#*\s*$/.exec(l.trim());
+      if(heading){inRecords=heading[1]==="##"&&heading[2]==="記録";return;}
+      if(!inRecords)return;
+      var m=/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*([^|]+?)\s*\|\s*(.+)$/.exec(l.trim());
+      if(!m)return;
+      if(m[1]!==lastDay){
+        lastDay=m[1]; box.appendChild(el("div","day",lastDay.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,"$1月$2日")));
+      }
+      var name=m[3].trim(), me=/^(湊音ヒロ|ヒロ)$/.test(name), row=el("div","msg"+(me?" me":"")), col=el("div","col");
+      row.appendChild(avatar(me?"湊音ヒロ":name==="くろ"?"Claude":name==="みゅー"?"Muse":name,false)); col.appendChild(el("p","nm",dn(name)));
+      col.appendChild(el("div","bub",dn(m[4]))); row.append(col,el("span","tm",m[2])); box.appendChild(row);
+    });
+    if(!box.childNodes.length)box.appendChild(el("p","empty","まだ記録がありません。"));
+    v.appendChild(box); addComposer(v,"LEADERS");
+  }
   function drawChat(){
     var v=document.getElementById("v-chat"); v.replaceChildren(); var box=el("div","chat"); var lastDay="";
     var lines=((data.CHAT||{}).md||"").split("\n").map(function(l){var m=/^(\d{4}-\d{2}-\d{2}) (\d{1,2}:\d{2}) \| ([^|]+?) \| (.+)$/.exec(l.trim()); return m?{d:m[1],t:m[2],n:m[3],x:m[4]}:null;}).filter(Boolean);
@@ -665,9 +687,13 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       if(me){ var pt=m.d+" "+(m.t.length<5?"0"+m.t:m.t); var rd=readers(pt); if(rd.length){ var rl=el("p","rd"); rl.appendChild(document.createTextNode("既読 ")); rd.forEach(function(n){rl.appendChild(avatar(n,true));}); c.appendChild(rl); } }
       r.appendChild(c); r.appendChild(el("span","tm",m.t)); box.appendChild(r);
     });
-    v.appendChild(box); var status=el("p","send-status"); status.setAttribute("role","status"); v.appendChild(status);
-    var cp=el("div","compose closed"); var bodyBox=el("div","body"); var openBtn=el("button","open","✎ 一言を書く"); openBtn.type="button"; var ta=el("textarea"); ta.placeholder="ここに一言を書く"; ta.rows=2; ta.setAttribute("aria-label","トークに書く一言");
-    var row=el("div","row"); var go=el("button",null,"送る"); go.type="button";
+    v.appendChild(box); addComposer(v,"CHAT");
+  }
+  function addComposer(v,target){
+    var isLeader=target==="LEADERS";
+    var status=el("p","send-status"); status.setAttribute("role","status"); v.appendChild(status);
+    var cp=el("div","compose closed"); var bodyBox=el("div","body"); var openBtn=el("button","open",isLeader?"✎ リーダー部屋へ一言を書く":"✎ 一言を書く"); openBtn.type="button"; var ta=el("textarea"); ta.placeholder=isLeader?"リーダー部屋への一言":"ここに一言を書く"; ta.rows=2; ta.setAttribute("aria-label",isLeader?"リーダー部屋への一言":"トークに書く一言");
+    var row=el("div","row"); var go=el("button",null,isLeader?"リーダー部屋へ送る":"トークへ送る"); go.type="button";
     var hint=el("p","hint","200字以内。改行は空白になります。"); hint.setAttribute("role","status");
     go.addEventListener("click",async function(){
       var t=ta.value.replace(/[\s\u0000-\u001f\u007f-\u009f]+/gu," ").trim();
@@ -678,12 +704,13 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       go.disabled=true; ta.readOnly=true; posting=true; forget.disabled=true; rf.disabled=true;
       hint.textContent="送っています…";
       try{
-        var next=await postChat(t);
-        data.CHAT={name:"CHAT",md:next,syncedAt:new Date().toISOString()};
-        drawChat(); syncLabel();
-        if(view==="chat")mainScroll.scrollTop=mainScroll.scrollHeight;
-        var notice=document.querySelector("#v-chat .send-status");
-        if(notice)notice.textContent="トークに送りました。";
+        var next=await postLine(target,t);
+        data[target]={name:target,md:next,syncedAt:new Date().toISOString()};
+        if(isLeader)drawLeaders();else drawChat();
+        syncLabel();
+        if(view===(isLeader?"leaders":"chat"))mainScroll.scrollTop=mainScroll.scrollHeight;
+        var notice=v.querySelector(".send-status");
+        if(notice)notice.textContent=isLeader?"リーダー部屋に送りました。":"トークに送りました。";
       }catch(e){
         hint.textContent=e.unknown?"送信結果を確認できません。再送する前に「更新」で確認してください。":
           (e.status===409||e.status===422?"別の更新と重なりました。「更新」で確認してから送ってください。":failure(e.status));
@@ -820,7 +847,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     s.textContent="最終同期 "+txt+(old?"（古い可能性があります。「更新」を押してください）":"");
     s.className="sync"+(old?" stale":"");
   }
-  function draw(){ syncLabel(); drawHome(); drawChat(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
+  function draw(){ syncLabel(); drawHome(); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
   function syncTopButton(){topButton.hidden=mainScroll.hidden||mainScroll.scrollTop<=80;}
   mainScroll.addEventListener("scroll",syncTopButton,{passive:true});
@@ -879,7 +906,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ"];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -894,7 +921,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     return "GitHubと通信できませんでした。時間をおいて再度お試しください。";
   }
   async function request(name,secret,kind,payload){
-    if(!names.includes(name)||(kind==="put"&&name!=="CHAT")) throw new Error("Invalid operation");
+    if(!names.includes(name)||(kind==="put"&&name!=="CHAT"&&name!=="LEADERS")) throw new Error("Invalid operation");
     var headers={Authorization:"Bearer "+secret,Accept:kind==="raw"?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
     var controller=new AbortController(), timer=setTimeout(function(){controller.abort();},20000);
     var opt={method:kind==="put"?"PUT":"GET",headers:headers,cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal};
@@ -906,8 +933,8 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       return await (kind==="raw"?res.text():res.json());
     }finally{clearTimeout(timer);}
   }
-  function decodeFile(file){
-    if(file.type!=="file"||file.name!=="CHAT.md"||file.encoding!=="base64"||typeof file.content!=="string"||!/^[a-f0-9]{40}$/.test(file.sha))throw new Error("Invalid file");
+  function decodeFile(file,name){
+    if(file.type!=="file"||file.name!==name+".md"||file.encoding!=="base64"||typeof file.content!=="string"||!/^[a-f0-9]{40}$/.test(file.sha))throw new Error("Invalid file");
     return new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(file.content.replace(/\s/g,"")),function(c){return c.charCodeAt(0);}));
   }
   function encodeFile(value){
@@ -919,22 +946,28 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(function(x){return [x.type,x.value];}));
     return p.year+"-"+p.month+"-"+p.day+" "+p.hour+":"+p.minute;
   }
-  async function postChat(t){
+  async function postLine(name,t){
+    if(name!=="CHAT"&&name!=="LEADERS")throw new Error("Invalid destination");
+    var commitMessage=name==="LEADERS"?"湊音ヒロ(アプリから): リーダー部屋に一言":"湊音ヒロ(アプリから): トークに一言";
     var line=japanMinute()+" | 湊音ヒロ | "+t;
     var secret=token, version=epoch;
     for(var i=0;i<2;i++){
-      var file=await request("CHAT",secret,"json"), previous=decodeFile(file);
+      var file=await request(name,secret,"json"), previous=decodeFile(file,name);
+      if(name==="LEADERS"){
+        var headings=previous.match(/^#{1,2}[ \t]+[^\r\n]+/gm)||[];
+        if(!/^##[ \t]+記録(?:[ \t]+#+)?[ \t]*$/.test(headings[headings.length-1]||""))throw new Error("Missing records section");
+      }
       if(version!==epoch||!secret) throw new Error("Locked");
       var eol=previous.includes("\r\n")?"\r\n":"\n";
       var next=previous+(previous&&!previous.endsWith("\n")?eol:"")+line+eol;
       try{
-        await request("CHAT",secret,"put",{message:"湊音ヒロ(アプリから): トークに一言",content:encodeFile(next),sha:file.sha});
+        await request(name,secret,"put",{message:commitMessage,content:encodeFile(next),sha:file.sha});
         return next;
       }catch(e){
         if(i===0&&(e.status===409||e.status===422)) continue;
         if(!e.status||e.status>=500){
           try{
-            var current=decodeFile(await request("CHAT",secret,"json"));
+            var current=decodeFile(await request(name,secret,"json"),name);
             if(current.startsWith(next))return current;
           }catch(ignore){}
           var unknown=new Error("Unknown write state"); unknown.unknown=true; throw unknown;
@@ -975,12 +1008,15 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     try{
       var res=await download(token);
       if(version!==epoch||seq!==loadSeq)return;
-      var ta0=document.querySelector(".compose textarea"), cp0=document.querySelector(".compose");
-      var keep=ta0?ta0.value:"", wasOpen=cp0&&!cp0.classList.contains("closed");
+      var drafts=["#v-chat","#v-leaders"].map(function(id){
+        var cp=document.querySelector(id+" .compose"), ta=cp&&cp.querySelector("textarea");
+        return {id:id,value:ta?ta.value:"",open:cp&&!cp.classList.contains("closed")};
+      });
       showData(res,mainScroll.scrollTop);
-      var ta1=document.querySelector(".compose textarea"), cp1=document.querySelector(".compose");
-      if(ta1&&keep) ta1.value=keep;
-      if(cp1&&wasOpen) cp1.classList.remove("closed");
+      drafts.forEach(function(d){
+        var cp=document.querySelector(d.id+" .compose");
+        if(cp){cp.querySelector("textarea").value=d.value;if(d.open)cp.classList.remove("closed");}
+      });
     }catch(e){if(version===epoch)sync.textContent=failure(e.status);}
     finally{loading=false;rf.disabled=false;rf.textContent="↻ 更新";}
   }
