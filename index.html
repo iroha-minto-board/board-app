@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-lJ0dYiHig3dHcnJlVIGzGPrvyW2HKG9KBRY3oNnVr6g='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-UY2CYpcaqu9I63o/2LFbasLR1FJniKfVMhYdmRuBnyc='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -186,6 +186,11 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .today-priority{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;padding:5px 0;color:var(--muted);font-size:12px}
 .today-priority-label{font-weight:700}
 .today-open{border-top:1px solid var(--line);margin-top:5px}
+.request-sheet{margin:12px 0}
+.request-sheet h2{margin:0 0 7px;font-size:15px}
+.request-sheet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.request-sheet-links a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--accent);font-size:14px;font-weight:700;text-decoration:none}
+.request-sheet-links .request-sheet-admin{grid-column:1/-1}
 .today-link:focus-visible,.today-stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
@@ -207,6 +212,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 </form>
 <small>非公開の掲示板リポジトリだけを選び、Contentsを「Read and write」にしたFine-grainedトークンを使ってください。専用のPagesのURLでのみ入力してください。</small>
 <p id="gate-msg" role="status"></p>
+<div id="request-sheet-public"></div>
 </section>
 <nav id="primary-nav" hidden role="tablist" aria-label="メインメニュー">
   <button role="tab" id="t-home" data-v="home" aria-controls="v-home" aria-selected="true">ホーム</button>
@@ -739,9 +745,38 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     panel.append(list,el("p","staff-note","全員宛ての未完了："+all+"件。最終確認はトークの既読記録です。"));
     v.appendChild(panel);
   }
+  function requestSheetAdmin(){
+    if(!token||!data.LINKS||!data.LINKS.md)return "";
+    var lines=data.LINKS.md.replace(/<!--[\s\S]*?-->/g,"").split(/\r?\n/);
+    for(var i=0;i<lines.length;i++){
+      var m=/^\s*-\s+\[管理ページ\]\((https:\/\/[^\s\\<>"()]+)\)\s*$/i.exec(lines[i]);
+      if(!m)continue;
+      try{
+        var url=new URL(m[1]);
+        if(url.protocol==="https:"&&url.hostname&&!url.username&&!url.password)return url.href;
+      }catch(ignore){}
+    }
+    return "";
+  }
+  function requestSheetCard(admin){
+    var card=el("section","card request-sheet");
+    card.appendChild(el("h2",null,"ご希望シート"));
+    var links=el("div","request-sheet-links");
+    function add(label,url,isAdmin){
+      var a=el("a",isAdmin?"request-sheet-admin":null,label);
+      a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; a.referrerPolicy="no-referrer";
+      var mark=el("span",null,"↗");mark.setAttribute("aria-hidden","true");a.appendChild(mark);
+      links.appendChild(a);
+    }
+    add("日本語版","https://homepage-request-sheet.netlify.app/");
+    add("English","https://homepage-request-sheet.netlify.app/en.html");
+    if(admin)add("管理ページ",admin,true);
+    card.appendChild(links);
+    return card;
+  }
   function drawHome(){
     var v=document.getElementById("v-home");v.replaceChildren();
-    drawToday(v,cases());drawStaff(v,tasks());foot(v);
+    drawToday(v,cases());v.appendChild(requestSheetCard(requestSheetAdmin()));drawStaff(v,tasks());foot(v);
   }
   function foot(parent){
     var f=el("p","foot","原本は非公開のGitHubリポジトリにあります。"); var a=el("a",null,"GitHubで開く"); a.href=REPO_URL; a.target="_blank"; a.rel="noopener"; f.appendChild(document.createTextNode(" ")); f.appendChild(a); parent.appendChild(f);
@@ -1101,7 +1136,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST"];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -1173,7 +1208,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
   }
   async function download(secret){
-    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
+    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
   }
   function showData(res,position){
     var now=new Date().toISOString();
@@ -1246,6 +1281,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   window.addEventListener("pageshow",function(e){
     if(e.persisted){go(view); refresh();}
   });
+  document.getElementById("request-sheet-public").appendChild(requestSheetCard(""));
   locked(true);
   try{var saved=localStorage.getItem(STORE); if(saved)unlock(saved,false);}catch(e){}
 
