@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-kj67w850f86zLyNrfiHma3b8zQKzAAx7EU9KMpnfo4A='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-9VB3Y2fLRs91QiVFPRJ0sqW2uOTq7cwPYukuMD5h0zA='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -161,6 +161,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .proposal-stamp[data-state="hold"]{color:#775100}
 .proposal-stamp[data-state="reject"]{color:#a12a41}
 .proposal-stamp[data-state="adopt"]{color:#236548}
+.proposal-stamp[data-state="closed"]{color:#475569}
 .stamp-guide{max-width:720px;margin:0 auto 8px;color:var(--muted);font-size:12px}
 .stamp-unmatched li{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px}
 .today-panel,.staff-panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;margin-bottom:16px}
@@ -994,7 +995,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function proposalKey(title){
     return dn(title).normalize("NFKC").replace(/^\s*\d{4}-\d{2}-\d{2}\s*\/\s*[^/]+\s*\/\s*/,"").replace(/\s+/g,"");
   }
-  var stampLabels={"保":"保留","不":"不採用","採":"採用"}, stampColors={"保":"hold","不":"reject","採":"adopt"};
+  var stampLabels={"保":"保留","不":"不採用","採":"採用","済":"決定版に置き換え済み"}, stampColors={"保":"hold","不":"reject","採":"adopt","済":"closed"};
   function parseSharedStamps(){
     var raw=(data.STAMPS||{}).md;
     if(!raw||!window.marked)return [];
@@ -1061,7 +1062,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       box.appendChild(out); box.querySelectorAll(".sec").forEach(swipeify); }
     else { var pre=el("pre",null,md); pre.style.whiteSpace="pre-wrap"; box.appendChild(pre); }
     if(name==="PROPOSALS"){
-      v.appendChild(el("p","stamp-guide",(data.STAMPS||{}).md===null?"共有スタンプを取得できません。「更新」で再確認できます。":"共有スタンプ：採＝採用、保＝保留、不＝不採用。"));
+      v.appendChild(el("p","stamp-guide",(data.STAMPS||{}).md===null?"共有スタンプを取得できません。「更新」で再確認できます。":"共有スタンプ：採＝採用、保＝保留、不＝不採用、済＝決定版に置き換え済み。"));
       if(unmatchedStamps.length){
         var extra=el("details","stamp-unmatched"), list=el("ul");
         extra.appendChild(el("summary",null,"提案名が一致しないスタンプ（"+unmatchedStamps.length+"件）"));
