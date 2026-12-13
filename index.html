@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ubOBbVpHXKBIh67IN79NFjKbUhy4xrG09TnHDDzG7Oo='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-fuSOHb6V6tAFQEXFtLg4oqMPjTe5tAmWNfK1rrnk/s8='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -251,7 +251,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 </nav>
 <nav id="work-nav" class="subnav" hidden role="tablist" aria-label="仕事の切り替え">
   <button role="tab" id="t-cases" data-v="cases" aria-controls="v-cases" aria-selected="false">案件</button>
-  <button role="tab" id="t-tasks" data-v="tasks" aria-controls="v-tasks" aria-selected="false">依頼</button>
+  <button role="tab" id="t-tasks" data-v="tasks" aria-controls="v-tasks" aria-selected="false">業務連絡</button>
 </nav>
 <nav id="more-nav" class="subnav" hidden role="tablist" aria-label="その他の切り替え">
   <button role="tab" data-v="res" aria-controls="v-res" aria-selected="false">調査</button>
@@ -1001,12 +1001,18 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   }
   function drawTasks(){
     var v=document.getElementById("v-tasks"); v.replaceChildren();
-    var tools=el("div","tools"); [["all","すべて"],["確認待ち","確認待ち"],["依頼中","依頼中"],["作業中","作業中"],["完了","完了"]].forEach(function(p){
-      var b=el("button","chip",p[1]); b.type="button"; b.setAttribute("aria-pressed",String(taskFilter===p[0])); b.addEventListener("click",function(){taskFilter=p[0]; drawTasks();}); tools.appendChild(b);
+    var tools=el("div","tools");tools.setAttribute("role","group");tools.setAttribute("aria-label","業務連絡の絞り込み");
+    [["all","すべて"],["action","要対応"],["確認待ち","確認待ち"],["依頼中","依頼中"],["作業中","作業中"],["完了","完了"]].forEach(function(p){
+      var b=el("button","chip",p[1]); b.type="button"; b.setAttribute("aria-pressed",String(taskFilter===p[0])); b.addEventListener("click",function(){taskFilter=p[0]; drawTasks(); var active=v.querySelector('.chip[aria-pressed="true"]');if(active)active.focus({preventScroll:true});}); tools.appendChild(b);
     }); v.appendChild(tools);
     var list=el("div","list"); v.appendChild(list); var n=0;
-    tasks().slice().reverse().forEach(function(t){ if(taskFilter!=="all"&&t.state.indexOf(taskFilter)<0)return; n++; list.appendChild(taskCard(t,/確認待ち/.test(t.state))); });
-    if(!n) list.appendChild(el("p","empty","該当する依頼はありません。"));
+    var pending=new Set(["確認待ち","依頼中","作業中"]);
+    tasks().slice().reverse().forEach(function(t){
+      var state=t.state.trim();
+      if(taskFilter==="action"?!pending.has(state):taskFilter!=="all"&&state.indexOf(taskFilter)<0)return;
+      n++;list.appendChild(taskCard(t,/確認待ち/.test(state)));
+    });
+    if(!n) list.appendChild(el("p","empty",taskFilter==="action"?"要対応の連絡はありません。":"該当する連絡はありません。"));
     foot(v);
   }
   function readTimes(){
