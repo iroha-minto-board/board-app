@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-UY2CYpcaqu9I63o/2LFbasLR1FJniKfVMhYdmRuBnyc='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-FvcTYRmdbioALdOKpd7Svamuv9eQosvLyAbOiB4Btgw='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -192,6 +192,10 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .request-sheet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .request-sheet-links a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--accent);font-size:14px;font-weight:700;text-decoration:none}
 .request-sheet-links .request-sheet-admin{grid-column:1/-1}
+.case-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.case-filters .chip{min-height:44px;padding:5px 11px;font-weight:700}
+.case-filters .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.case-results{margin:0 0 8px;color:var(--muted);font-size:12px}
 .today-link:focus-visible,.today-stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
@@ -601,7 +605,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
 <script>
 (function(){
   var REPO_URL="https://github.com/minatohiro-official/iroha-minto-board";
-  var data={}; var view="home"; var taskFilter="all"; var caseQuery="";
+  var data={}; var view="home"; var taskFilter="all"; var caseQuery=""; var caseFilter="all";
 
   function el(tag,cls,text){var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
   var AV={Claude:"img/claude.webp",Shine:"img/shine.webp",Muse:"img/muse.webp",Grok:"img/grok.webp",Gemini:"img/mini.webp","湊音ヒロ":"img/hiro.webp"};
@@ -680,7 +684,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var list=el("ul","today-list");
     items.forEach(function(c){
       var row=el("li"), b=el("button","today-link",c.name);
-      b.type="button";b.addEventListener("click",function(){caseQuery=c.name;drawCases();go("cases");});
+      b.type="button";b.addEventListener("click",function(){caseQuery=c.name;caseFilter="all";drawCases();go("cases");});
       var detail=[c.stage,c.next].find(function(x){return pattern.test(x);})||c.next||c.stage;
       row.append(b,el("span","today-detail",detail));list.appendChild(row);
     });
@@ -782,20 +786,52 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function foot(parent){
     var f=el("p","foot","原本は非公開のGitHubリポジトリにあります。"); var a=el("a",null,"GitHubで開く"); a.href=REPO_URL; a.target="_blank"; a.rel="noopener"; f.appendChild(document.createTextNode(" ")); f.appendChild(a); parent.appendChild(f);
   }
+  function caseStage(c){
+    var s=(c.stage||"").normalize("NFKC").trim();
+    var next=(c.next||"").normalize("NFKC").trim();
+    if(/中止|キャンセル|辞退|見送り/.test(s))return "other";
+    var actual=s.replace(/(?:試作|仮|一時|プレビュー|テスト|デモ)(?:を|サイトを|の)?(?:(?:\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日)に)?(?:公開|納品)/g,"試作");
+    if(/公開済|本番公開(?![前予定待ち準備未]|に向け)|納品済|^(?:(?:対応|制作|支払い確認)\s*)?完了|^完成(?:$|[\s。・(、]|済)/.test(actual))return "done";
+    if(/(?:制作|作成|実装|開発|デザイン|修正|調整|確認用サイト|コーディング)中|試作|仮公開|お客様確認(?:中|待ち)|初稿|最終確認|公開前の確認|公開待ち|公開準備/.test(s))return "making";
+    if(/相談|見積|依頼受付|ヒアリング|素材待ち|情報待ち|(?:素材|資料|情報)[・／/](?:素材|資料|情報)待ち|素材収集|未着手|着手前|制作前|制作予定|制作待ち|制作準備|(?:プラン|ライト|スタンダード|プレミアム)(?:で)?確定|受注|申込み/.test(s))return "before";
+    if(/制作に着手|制作を開始|初稿を作|素材が揃うのを待|ヒアリング/.test(next))return "before";
+    return "other";
+  }
   function drawCases(){
     var v=document.getElementById("v-cases"); v.replaceChildren();
     var q=el("input"); q.type="search"; q.id="case-q"; q.placeholder="活動名・プラン・段階・紹介元で絞り込み"; q.value=caseQuery; q.setAttribute("aria-label","案件を絞り込み");
     v.appendChild(q);
+    var bar=el("div","case-filters");bar.setAttribute("role","group");bar.setAttribute("aria-label","制作状況で絞り込み");v.appendChild(bar);
+    var labels=[["all","すべて"],["before","制作前"],["making","制作中"],["done","公開・完了"]];
+    var buttons=labels.map(function(p){
+      var b=el("button","chip",p[1]);b.type="button";
+      b.addEventListener("click",function(){caseFilter=p[0];fill();});
+      bar.appendChild(b);return b;
+    });
+    var info=el("p","case-results");info.setAttribute("role","status");v.appendChild(info);
     var list=el("div","list"); v.appendChild(list);
+    var entries=cases().map(function(c){return {data:c,stage:caseStage(c)};});
+    var priority={making:0,before:1,other:2,done:3};
+    entries.sort(function(a,b){return priority[a.stage]-priority[b.stage];});
     function fill(){
-      list.replaceChildren(); var n=0;
-      cases().forEach(function(c){
-        var hay=(c.name+c.plan+c.stage+c.next+c.referral).toLowerCase(); if(caseQuery&&hay.indexOf(caseQuery.toLowerCase())<0)return; n++;
+      var counts={all:0,before:0,making:0,done:0,other:0};
+      var query=caseQuery.trim().normalize("NFKC").toLowerCase();
+      var matching=entries.filter(function(entry){
+        var c=entry.data,hay=[c.name,c.plan,c.stage,c.next,c.referral].join(" ").normalize("NFKC").toLowerCase();
+        if(query&&hay.indexOf(query)<0)return false;
+        counts.all++;counts[entry.stage]++;
+        return caseFilter==="all"||entry.stage===caseFilter;
+      });
+      buttons.forEach(function(b,i){var p=labels[i];b.textContent=p[1]+" "+counts[p[0]];b.setAttribute("aria-pressed",String(caseFilter===p[0]));});
+      info.textContent=matching.length+"件を表示";
+      list.replaceChildren();
+      matching.forEach(function(entry){
+        var c=entry.data;
         var k=el("article","card"); var r=el("div","row1"); r.appendChild(el("span","title",c.name)); r.appendChild(el("span","pill plain",c.plan)); k.appendChild(r);
         var d=el("dl","kv"); var upd=el("span","tag"); upd.appendChild(avatar(c.who,true)); upd.appendChild(document.createTextNode(dn(c.who)+" ・ "+c.date));
         ([["段階",c.stage],["次にやること",c.next]].concat(c.referral?[["紹介元",c.referral]]:[],[["更新",upd]])).forEach(function(p){var dd=el("dd",null,typeof p[1]==="string"?p[1]:null); if(typeof p[1]!=="string")dd.appendChild(p[1]); d.appendChild(el("dt",null,p[0])); d.appendChild(dd);}); k.appendChild(d); list.appendChild(k);
       });
-      if(!n) list.appendChild(el("p","empty","該当する案件はありません。"));
+      if(!matching.length)list.appendChild(el("p","empty",query?"この条件に一致する案件はありません。検索語かボタンを変えてみてください。":"この段階の案件はありません。"));
     }
     q.addEventListener("input",function(){caseQuery=q.value; fill();});
     fill(); foot(v);
@@ -1261,7 +1297,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   });
   forget.addEventListener("click",function(){
     if(posting)return;
-    ++epoch; ++loadSeq; token=""; data={}; view="home"; caseQuery=""; taskFilter="all";
+    ++epoch; ++loadSeq; token=""; data={}; view="home"; caseQuery=""; caseFilter="all"; taskFilter="all";
     try{localStorage.removeItem(STORE);}catch(e){}
     document.querySelectorAll("section.view").forEach(function(s){s.replaceChildren();});
     locked(true); syncTopButton(); sync.textContent="GitHubに未接続"; msg.textContent="このブラウザのトークンを消しました。"; key.focus();
