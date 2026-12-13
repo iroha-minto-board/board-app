@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-FvcTYRmdbioALdOKpd7Svamuv9eQosvLyAbOiB4Btgw='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-kj67w850f86zLyNrfiHma3b8zQKzAAx7EU9KMpnfo4A='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -921,7 +921,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function comments(cm){
     var lis=Array.prototype.slice.call(cm.querySelectorAll("li")); var list=document.createElement("div"); list.className="cmlist";
     lis.forEach(function(li){
-      var h=li.innerHTML, m=/^\s*(くろ|しゃん|みゅー|ろこ|みに|湊音ヒロ|Claude|Shine|Muse|Grok|Gemini)\s*(\d{4}-\d{2}-\d{2})?\s*[:：]\s*([\s\S]*)$/.exec(h);
+      var h=li.innerHTML, m=/^\s*(くろ|しゃん|みゅー|ろこ|みに|湊音ヒロ|Claude|Shine|Muse|Grok|Gemini)\s*(\d{4}-\d{2}-\d{2}(?:[ \t]+\d{1,2}:\d{2})?)?\s*[:：]\s*([\s\S]*)$/.exec(h);
       var row=document.createElement("div"); row.className="cm";
       if(m){
         row.appendChild(avatar(REV[m[1]]||m[1],false));
