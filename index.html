@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ZeqolXDOGNruapaIipB3kxLG/MWvJjI1xRYA1xqPlZM='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ubOBbVpHXKBIh67IN79NFjKbUhy4xrG09TnHDDzG7Oo='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -196,7 +196,12 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .request-sheet-copy-status:not(:empty){margin:8px 0 0;font-size:13px;color:var(--muted)}
 .request-sheet-copy-manual{box-sizing:border-box;width:100%;min-height:44px;margin-top:6px;font:inherit;font-size:16px}
 .request-sheet-links .request-sheet-admin{grid-column:1/-1}
-.submissions summary{cursor:pointer;font-size:16px;font-weight:800;padding:8px 0;min-height:44px}
+.submission-shortcut{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.submission-shortcut:focus-visible,.submission-group summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.submission-group{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 10px}
+.submission-group summary{cursor:pointer;font-size:15px;min-height:44px;padding:10px 0;font-weight:700;overflow-wrap:anywhere}
+.submission-group summary small{margin-left:8px;color:var(--muted);font-weight:500}
+.submission-room-title{margin:0 0 4px}
 .submissions input[type=search]{box-sizing:border-box;width:100%;font-size:16px;min-height:44px;margin:4px 0}
 .submission-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .submission-row p{margin:3px 0}
@@ -236,13 +241,17 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 <nav id="primary-nav" hidden role="tablist" aria-label="メインメニュー">
   <button role="tab" id="t-home" data-v="home" aria-controls="v-home" aria-selected="true">ホーム</button>
   <button role="tab" id="t-talk" data-group="talk" aria-controls="talk-nav" aria-selected="false">トーク</button>
-  <button role="tab" data-v="cases" aria-controls="v-cases" aria-selected="false">案件</button>
-  <button role="tab" data-v="tasks" aria-controls="v-tasks" aria-selected="false">依頼</button>
+  <button role="tab" id="t-work" data-group="work" aria-controls="work-nav" aria-selected="false">仕事</button>
+  <button role="tab" id="t-submissions" data-v="submissions" aria-controls="v-submissions" aria-selected="false">提出物</button>
   <button role="tab" id="t-more" data-group="more" aria-controls="more-nav" aria-selected="false">その他</button>
 </nav>
 <nav id="talk-nav" class="subnav" hidden role="tablist" aria-label="トークの切り替え">
   <button role="tab" id="t-chat" data-v="chat" aria-controls="v-chat" aria-selected="false">全体</button>
   <button role="tab" id="t-leaders" data-v="leaders" aria-controls="v-leaders" aria-selected="false">リーダー</button>
+</nav>
+<nav id="work-nav" class="subnav" hidden role="tablist" aria-label="仕事の切り替え">
+  <button role="tab" id="t-cases" data-v="cases" aria-controls="v-cases" aria-selected="false">案件</button>
+  <button role="tab" id="t-tasks" data-v="tasks" aria-controls="v-tasks" aria-selected="false">依頼</button>
 </nav>
 <nav id="more-nav" class="subnav" hidden role="tablist" aria-label="その他の切り替え">
   <button role="tab" data-v="res" aria-controls="v-res" aria-selected="false">調査</button>
@@ -253,8 +262,9 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <section class="view on" id="v-home" aria-labelledby="t-home"></section>
   <section class="view" id="v-chat" aria-labelledby="t-chat"></section>
   <section class="view" id="v-leaders" aria-labelledby="t-leaders"></section>
-  <section class="view" id="v-cases"></section>
-  <section class="view" id="v-tasks"></section>
+  <section class="view" id="v-cases" aria-labelledby="t-cases"></section>
+  <section class="view" id="v-tasks" aria-labelledby="t-tasks"></section>
+  <section class="view" id="v-submissions" aria-labelledby="t-submissions"></section>
   <section class="view" id="v-res"></section>
   <section class="view" id="v-prop"></section>
   <section class="view" id="v-rules"></section>
@@ -817,7 +827,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     card.append(links,status,manual);
     return card;
   }
-  var submissionOpen=false, submissionQuery="", submissionBlobs=[];
+  var submissionGroupsOpen=new Set(), submissionQuery="", submissionBlobs=[];
   function releaseSubmissionFiles(){
     submissionBlobs.forEach(function(u){URL.revokeObjectURL(u);});submissionBlobs=[];
   }
@@ -832,7 +842,8 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
         }else if(v[2]==="ファイル" && (/^submissions\/[\p{L}\p{N} _().-]+\.(pdf|mp3|md|txt|html|zip|png|jpe?g|webp|mp4|wav)$/iu.test(target)||/^SURVEY-(FINAL\.md|PREVIEW\.html)$/.test(target))){
           path=target;
         }
-        return href||path?[{date:v[0],by:v[1],type:v[2],title:v[3],href:href,path:path,note:v[5]}]:[];
+        var m=/^(.{1,70}?)[：:]\s*(.+)$/.exec(v[3]);
+        return href||path?[{date:v[0],by:v[1],type:v[2],title:v[3],group:m?m[1].trim():"",short:m?m[2].trim():v[3],href:href,path:path,note:v[5]}]:[];
       });
     }).sort(function(a,b){return b.date.localeCompare(a.date);});
   }
@@ -859,9 +870,9 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var a=el("a",null,label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";return a;
   }
   function submissionCard(){
-    var card=el("details","card submissions"), md=(data.SUBMISSIONS||{}).md, rows=submissionRows(md);
-    card.open=submissionOpen;card.addEventListener("toggle",function(){submissionOpen=card.open;});
-    card.appendChild(el("summary",null,"提出物"+(rows.length?"（"+rows.length+"件）":"")));
+    var card=el("section","card submissions"), md=(data.SUBMISSIONS||{}).md, rows=submissionRows(md);
+    var heading=el("h2","submission-room-title","提出物");heading.tabIndex=-1;card.appendChild(heading);
+    card.appendChild(el("p","submission-meta","案件やテーマごとに、リンクやファイルをまとめています。"));
     var list=el("div");
     var search=el("input");search.type="search";search.placeholder="名前・種類・提出者で探す";search.setAttribute("aria-label","提出物を探す");search.value=submissionQuery;
     function render(){
@@ -870,10 +881,26 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       var q=submissionQuery.trim().toLowerCase();
       var hits=rows.filter(function(row){return [row.title,row.by,row.type,row.path,row.note].join(" ").toLowerCase().includes(q);});
       if(!hits.length){list.appendChild(el("p","submission-meta",q?"見つかりませんでした。":"提出物はまだありません。"));return;}
+      var groups=new Map(), counts=new Map();
+      hits.forEach(function(row){if(row.group)counts.set(row.group,(counts.get(row.group)||0)+1);});
       hits.forEach(function(row){
+        var parent=list;
+        if(row.group){
+          if(!groups.has(row.group)){
+            var group=el("details","submission-group"), summary=el("summary",null,row.group);
+            summary.appendChild(el("small",null,counts.get(row.group)+"件"));
+            group.open=Boolean(q)||submissionGroupsOpen.has(row.group);
+            group.addEventListener("toggle",function(){
+              if(q||!group.isConnected)return;
+              if(group.open)submissionGroupsOpen.add(row.group);else submissionGroupsOpen.delete(row.group);
+            });
+            group.appendChild(summary);groups.set(row.group,group);list.appendChild(group);
+          }
+          parent=groups.get(row.group);
+        }
         var item=el("article","submission-row"), actions=el("div","submission-actions"), status=el("p","submission-meta"), result=el("div");
         status.setAttribute("role","status");
-        item.append(el("strong",null,row.title),el("p","submission-meta",row.type+" ・ "+dn(row.by)+" ・ "+row.date.slice(5)),actions,status,result);
+        item.append(el("strong",null,row.short),el("p","submission-meta",row.type+" ・ "+dn(row.by)+" ・ "+row.date.slice(5)),actions,status,result);
         if(row.note)item.insertBefore(el("p","submission-meta",row.note),actions);
         if(row.href){
           actions.appendChild(submissionAnchor("開く",row.href));
@@ -903,14 +930,21 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
             }catch(error){load.disabled=false;status.textContent=error instanceof RangeError?"25MBを超えています。共有リンクで受け取ってください。":"ファイルを取得できませんでした。内容を更新して再試行してください。";}
           });
         }
-        list.appendChild(item);
+        parent.appendChild(item);
       });
     }
     search.addEventListener("input",function(){submissionQuery=search.value;render();});card.append(search,list);render();return card;
   }
   function drawHome(){
     var v=document.getElementById("v-home");v.replaceChildren();
-    drawToday(v,cases());v.appendChild(requestSheetCard(requestSheetAdmin()));if(token)v.appendChild(submissionCard());drawStaff(v,tasks());foot(v);
+    drawToday(v,cases());v.appendChild(requestSheetCard(requestSheetAdmin()));
+    if(token){
+      var shortcut=el("button","submission-shortcut","提出物を見る");shortcut.type="button";
+      var arrow=el("span",null,"›");arrow.setAttribute("aria-hidden","true");shortcut.appendChild(arrow);
+      shortcut.addEventListener("click",function(){go("submissions");document.querySelector("#v-submissions h2")?.focus({preventScroll:true});});
+      v.appendChild(shortcut);
+    }
+    drawStaff(v,tasks());foot(v);
   }
   function foot(parent){
     var f=el("p","foot","原本は非公開のGitHubリポジトリにあります。"); var a=el("a",null,"GitHubで開く"); a.href=REPO_URL; a.target="_blank"; a.rel="noopener"; f.appendChild(document.createTextNode(" ")); f.appendChild(a); parent.appendChild(f);
@@ -1208,11 +1242,12 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     s.textContent="最終同期 "+txt+(old?"（古い可能性があります。「更新」を押してください）":"");
     s.className="sync"+(old?" stale":"");
   }
-  function draw(){ syncLabel(); drawHome(); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
+  function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
   function isConversation(name){return name==="chat"||name==="leaders";}
   function isMore(name){return name==="res"||name==="prop"||name==="rules";}
-  var moreLast="res";
+  function isWork(name){return name==="cases"||name==="tasks";}
+  var moreLast="res",workLast="cases";
   var chatEntry=0;
   function cancelChatEntry(){chatEntry++;}
   ["touchstart","pointerdown","wheel","keydown"].forEach(function(event){
@@ -1248,20 +1283,22 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function go(name,position){
     cancelChatEntry(); view=name; document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+name);});
     if(isMore(name))moreLast=name;
+    if(isWork(name))workLast=name;
+    document.getElementById("work-nav").hidden=!isWork(name)||mainScroll.hidden;
     document.getElementById("talk-nav").hidden=!isConversation(name)||mainScroll.hidden;
     document.getElementById("more-nav").hidden=!isMore(name)||mainScroll.hidden;
     document.querySelectorAll("nav button").forEach(function(b){
-      var selected=b.dataset.group==="talk"?isConversation(name):b.dataset.group==="more"?isMore(name):b.dataset.v===name;
+      var selected=b.dataset.group==="talk"?isConversation(name):b.dataset.group==="more"?isMore(name):b.dataset.group==="work"?isWork(name):b.dataset.v===name;
       b.setAttribute("aria-selected",String(selected));
     });
     if(isConversation(name)&&!Number.isFinite(position))settleChatEnd();
     else {mainScroll.scrollTop=Number.isFinite(position)?position:0; syncTopButton();}
   }
-  document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.group==="talk"?"chat":b.dataset.group==="more"?moreLast:b.dataset.v);});});
+  document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.group==="talk"?"chat":b.dataset.group==="more"?moreLast:b.dataset.group==="work"?workLast:b.dataset.v);});});
 
   /* 画面の左右スワイプでタブを移動する */
   (function(){
-    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","res","prop","rules"];
+    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","submissions","res","prop","rules"];
     var REDUCE2=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     var st=null;
     function curSec(){return document.getElementById("v-"+view);}
@@ -1308,7 +1345,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
   function locked(show){
     gate.hidden=!show; document.querySelector("main").hidden=show; document.getElementById("primary-nav").hidden=show;
-    if(show){document.getElementById("talk-nav").hidden=true;document.getElementById("more-nav").hidden=true;}
+    if(show){document.getElementById("work-nav").hidden=true;document.getElementById("talk-nav").hidden=true;document.getElementById("more-nav").hidden=true;}
     forget.hidden=show; rf.hidden=show; document.getElementById("legend").hidden=show;
   }
   function failure(status){
@@ -1426,7 +1463,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   });
   forget.addEventListener("click",function(){
     if(posting)return;
-    ++epoch; ++loadSeq; token=""; data={}; view="home"; releaseSubmissionFiles(); submissionOpen=false; submissionQuery=""; caseQuery=""; caseFilter="all"; taskFilter="all";
+    ++epoch; ++loadSeq; token=""; data={}; view="home"; releaseSubmissionFiles(); submissionGroupsOpen.clear(); submissionQuery=""; workLast="cases"; caseQuery=""; caseFilter="all"; taskFilter="all";
     try{localStorage.removeItem(STORE);}catch(e){}
     document.querySelectorAll("section.view").forEach(function(s){s.replaceChildren();});
     locked(true); syncTopButton(); sync.textContent="GitHubに未接続"; msg.textContent="このブラウザのトークンを消しました。"; key.focus();
