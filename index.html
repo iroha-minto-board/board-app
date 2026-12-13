@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-fuSOHb6V6tAFQEXFtLg4oqMPjTe5tAmWNfK1rrnk/s8='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-JhxSFFeroC937tTJMt8yaaNUsQndqy0fFxfg/frnzQE='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -1200,6 +1200,32 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     records.forEach(function(record){badges.appendChild(stampBadge(record));});
     summary.classList.add("has-stamp"); summary.appendChild(badges);
   }
+  function researchOrder(nodes){
+    // Sort whole cards within each section, keeping the introductions and opinions intact.
+    var out=[], entries=[], current=null;
+    function flush(){
+      entries.sort(function(a,b){return a.key===b.key?a.index-b.index:(a.key>b.key?-1:1);});
+      entries.forEach(function(entry){out.push.apply(out,entry.nodes);});
+      entries=[]; current=null;
+    }
+    nodes.forEach(function(node){
+      if(node.nodeName==="H1"){flush(); out.push(node); return;}
+      if(node.nodeName==="H2"){
+        var date=/^\s*(\d{4}-\d{2}-\d{2})\s*\//.exec(node.textContent);
+        if(!date){flush(); out.push(node); return;}
+        current={key:date[1],hasTime:false,inBody:true,index:entries.length,nodes:[node]};
+        entries.push(current); return;
+      }
+      if(!current){out.push(node); return;}
+      current.nodes.push(node);
+      if(/^H[3-6]$/.test(node.nodeName))current.inBody=false;
+      if(!current.inBody||current.hasTime||node.nodeName!=="P")return;
+      var received=/^\s*受信(?:日時|時刻)?[：:]\s*(\d{4}-\d{2}-\d{2})[ \t]+((?:[01]\d|2[0-3]):[0-5]\d)(?=$|\s|[（(])/.exec(node.textContent.normalize("NFKC"));
+      if(received){current.key=received[1]+" "+received[2];current.hasTime=true;}
+    });
+    flush();
+    return out;
+  }
   function drawMd(id,name){
     var v=document.getElementById(id); v.replaceChildren(); var box=el("div","md"); var md=name.split("+").map(function(n){return (data[n]||{}).md||"";}).filter(Boolean).join("\n\n---\n\n");
     var proposalRecords=new Map(), unmatchedStamps=[];
@@ -1226,6 +1252,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       function mk(label){ var d=document.createElement("details"); var sm=document.createElement("summary"); if(typeof label==="string"){ var sp=document.createElement("span"); sp.style.cssText="font-size:13px;color:var(--muted)"; sp.textContent=label; sm.appendChild(sp);} else {sm.appendChild(label); if(name==="PROPOSALS"){
         addProposalStamp(sm,proposalRecords.get(proposalKey(label.textContent)));
       }} var sb=document.createElement("div"); sb.className="sec"; d.appendChild(sm); d.appendChild(sb); out.appendChild(d); return sb; }
+      if(id==="v-res")kids=researchOrder(kids);
       kids.forEach(function(n){ if(n.nodeName==="H2"){ secBox=mk(n); cur="h2"; } else if(n.nodeName==="HR"||n.nodeName==="H1"){ cur=null; secBox=null; out.appendChild(n); if(n.nodeName==="H1"&&/ミントの引き出し/.test(n.textContent))out.appendChild(drawerCard()); } else if(cur){ secBox.appendChild(n); } else if(n.nodeType===1){ secBox=mk("説明を見る"); cur="intro"; secBox.appendChild(n); } else { out.appendChild(n); } });
       box.appendChild(out); box.querySelectorAll(".sec").forEach(swipeify); }
     else { var pre=el("pre",null,md); pre.style.whiteSpace="pre-wrap"; box.appendChild(pre); }
