@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-9VB3Y2fLRs91QiVFPRJ0sqW2uOTq7cwPYukuMD5h0zA='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-yFGJbdeSjox1rdwckfSpJ2fVRyd1JHFXM1wliZLBE3Q='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -191,7 +191,10 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .request-sheet{margin:12px 0}
 .request-sheet h2{margin:0 0 7px;font-size:15px}
 .request-sheet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.request-sheet-links a{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--accent);font-size:14px;font-weight:700;text-decoration:none}
+.request-sheet-links button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--accent);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.request-sheet-copy-mark{font-size:11px;flex-shrink:0}
+.request-sheet-copy-status:not(:empty){margin:8px 0 0;font-size:13px;color:var(--muted)}
+.request-sheet-copy-manual{box-sizing:border-box;width:100%;min-height:44px;margin-top:6px;font:inherit;font-size:16px}
 .request-sheet-links .request-sheet-admin{grid-column:1/-1}
 .case-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .case-filters .chip{min-height:44px;padding:5px 11px;font-weight:700}
@@ -768,16 +771,40 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var card=el("section","card request-sheet");
     card.appendChild(el("h2",null,"ご希望シート"));
     var links=el("div","request-sheet-links");
+    var status=el("p","request-sheet-copy-status");
+    status.setAttribute("role","status");
+    var manual=el("input","request-sheet-copy-manual");
+    manual.type="text";manual.readOnly=true;manual.hidden=true;manual.setAttribute("aria-label","手動でコピーするリンク");
+    var attempt=0;
     function add(label,url,isAdmin){
-      var a=el("a",isAdmin?"request-sheet-admin":null,label);
-      a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; a.referrerPolicy="no-referrer";
-      var mark=el("span",null,"↗");mark.setAttribute("aria-hidden","true");a.appendChild(mark);
-      links.appendChild(a);
+      var button=el("button",isAdmin?"request-sheet-admin":null,label);
+      button.type="button";
+      button.setAttribute("aria-label",label+"のリンクをコピー");
+      var mark=el("span","request-sheet-copy-mark","コピー");mark.setAttribute("aria-hidden","true");
+      button.appendChild(mark);
+      button.addEventListener("click",async function(){
+        var current=++attempt;
+        status.textContent="";manual.hidden=true;manual.value="";
+        var copied=false;
+        try{
+          if(navigator.clipboard&&navigator.clipboard.writeText){
+            await navigator.clipboard.writeText(url);copied=true;
+          }
+        }catch(ignore){}
+        if(current!==attempt||!card.isConnected)return;
+        if(!copied){
+          manual.value=url;manual.hidden=false;manual.focus();manual.select();manual.setSelectionRange(0,url.length);
+          try{copied=document.execCommand("copy");}catch(ignore){}
+          if(copied){manual.hidden=true;manual.value="";button.focus();}
+        }
+        status.textContent=copied?label+"のリンクをコピーしました。":"自動でコピーできませんでした。下のリンクを長押ししてコピーしてください。";
+      });
+      links.appendChild(button);
     }
     add("日本語版","https://homepage-request-sheet.netlify.app/");
     add("English","https://homepage-request-sheet.netlify.app/en.html");
     if(admin)add("管理ページ",admin,true);
-    card.appendChild(links);
+    card.append(links,status,manual);
     return card;
   }
   function drawHome(){
