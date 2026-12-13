@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-yFGJbdeSjox1rdwckfSpJ2fVRyd1JHFXM1wliZLBE3Q='; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ZeqolXDOGNruapaIipB3kxLG/MWvJjI1xRYA1xqPlZM='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -196,6 +196,16 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .request-sheet-copy-status:not(:empty){margin:8px 0 0;font-size:13px;color:var(--muted)}
 .request-sheet-copy-manual{box-sizing:border-box;width:100%;min-height:44px;margin-top:6px;font:inherit;font-size:16px}
 .request-sheet-links .request-sheet-admin{grid-column:1/-1}
+.submissions summary{cursor:pointer;font-size:16px;font-weight:800;padding:8px 0;min-height:44px}
+.submissions input[type=search]{box-sizing:border-box;width:100%;font-size:16px;min-height:44px;margin:4px 0}
+.submission-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.submission-row p{margin:3px 0}
+.submission-meta{font-size:12px;color:var(--muted)}
+.submission-actions{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.submission-actions a,.submission-actions button{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--accent);font:inherit;font-weight:700;text-decoration:none}
+.submission-row audio{max-width:100%;width:100%}
+.submission-row pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto}
+.submission-row input{font-size:16px;max-width:100%}
 .case-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .case-filters .chip{min-height:44px;padding:5px 11px;font-weight:700}
 .case-filters .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -807,9 +817,100 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     card.append(links,status,manual);
     return card;
   }
+  var submissionOpen=false, submissionQuery="", submissionBlobs=[];
+  function releaseSubmissionFiles(){
+    submissionBlobs.forEach(function(u){URL.revokeObjectURL(u);});submissionBlobs=[];
+  }
+  function submissionRows(md){
+    if(!md||!window.marked)return [];
+    return marked.lexer(md).filter(function(t){return t.type==="table"&&t.header.map(function(c){return c.text.trim();}).join("|")==="日付|提出者|種類|名前|場所|メモ";}).flatMap(function(t){
+      return t.rows.flatMap(function(r){
+        var v=r.map(function(c){return c.text.trim();}), target=v[4]||"", href="", path="";
+        if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v[0]||"")||!v[3])return [];
+        if(v[2]==="リンク"){
+          try{var u=new URL(target);if(u.protocol==="https:"&&!u.username&&!u.password)href=u.href;}catch(ignore){}
+        }else if(v[2]==="ファイル" && (/^submissions\/[\p{L}\p{N} _().-]+\.(pdf|mp3|md|txt|html|zip|png|jpe?g|webp|mp4|wav)$/iu.test(target)||/^SURVEY-(FINAL\.md|PREVIEW\.html)$/.test(target))){
+          path=target;
+        }
+        return href||path?[{date:v[0],by:v[1],type:v[2],title:v[3],href:href,path:path,note:v[5]}]:[];
+      });
+    }).sort(function(a,b){return b.date.localeCompare(a.date);});
+  }
+  async function readSubmission(path){
+    if(!token || !submissionRows((data.SUBMISSIONS||{}).md).some(function(row){return row.path===path;}))throw new Error("unlisted");
+    var max=25*1024*1024, ctl=new AbortController(), timer=setTimeout(function(){ctl.abort();},30000);
+    try{
+      var res=await fetch(API+path.split("/").map(encodeURIComponent).join("/"),{
+        method:"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github.raw+json","X-GitHub-Api-Version":"2022-11-28"},cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer",signal:ctl.signal
+      });
+      if(!res.ok||!res.body)throw new Error("unavailable");
+      if(Number(res.headers.get("Content-Length"))>max)throw new RangeError("large");
+      var reader=res.body.getReader(), chunks=[], bytes=0;
+      for(;;){
+        var part=await reader.read();if(part.done)break;
+        bytes+=part.value.length;
+        if(bytes>max){await reader.cancel();throw new RangeError("large");}
+        chunks.push(part.value);
+      }
+      return new Blob(chunks);
+    }finally{ctl.abort();clearTimeout(timer);}
+  }
+  function submissionAnchor(label,url){
+    var a=el("a",null,label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";return a;
+  }
+  function submissionCard(){
+    var card=el("details","card submissions"), md=(data.SUBMISSIONS||{}).md, rows=submissionRows(md);
+    card.open=submissionOpen;card.addEventListener("toggle",function(){submissionOpen=card.open;});
+    card.appendChild(el("summary",null,"提出物"+(rows.length?"（"+rows.length+"件）":"")));
+    var list=el("div");
+    var search=el("input");search.type="search";search.placeholder="名前・種類・提出者で探す";search.setAttribute("aria-label","提出物を探す");search.value=submissionQuery;
+    function render(){
+      releaseSubmissionFiles();list.replaceChildren();
+      if(md==null){list.appendChild(el("p","submission-meta","提出物を読み込めません。「内容更新」で再確認できます。"));return;}
+      var q=submissionQuery.trim().toLowerCase();
+      var hits=rows.filter(function(row){return [row.title,row.by,row.type,row.path,row.note].join(" ").toLowerCase().includes(q);});
+      if(!hits.length){list.appendChild(el("p","submission-meta",q?"見つかりませんでした。":"提出物はまだありません。"));return;}
+      hits.forEach(function(row){
+        var item=el("article","submission-row"), actions=el("div","submission-actions"), status=el("p","submission-meta"), result=el("div");
+        status.setAttribute("role","status");
+        item.append(el("strong",null,row.title),el("p","submission-meta",row.type+" ・ "+dn(row.by)+" ・ "+row.date.slice(5)),actions,status,result);
+        if(row.note)item.insertBefore(el("p","submission-meta",row.note),actions);
+        if(row.href){
+          actions.appendChild(submissionAnchor("開く",row.href));
+          var copy=el("button",null,"リンクをコピー");copy.type="button";actions.appendChild(copy);
+          copy.addEventListener("click",async function(){
+            result.replaceChildren();
+            try{await navigator.clipboard.writeText(row.href);status.textContent="コピーしました。";}
+            catch(ignore){var input=el("input");input.type="text";input.readOnly=true;input.value=row.href;input.setAttribute("aria-label","コピーするリンク");result.appendChild(input);input.focus();input.select();status.textContent="長押ししてリンクをコピーできます。";}
+          });
+        }else{
+          var load=el("button",null,"プレビュー・保存");load.type="button";actions.appendChild(load);
+          load.addEventListener("click",async function(){
+            if(load.disabled)return;
+            load.disabled=true;status.textContent="ファイルを読み込み中…";
+            try{
+              var blob=await readSubmission(row.path);if(!item.isConnected)return;
+              var name=row.path.split("/").pop(), type=name.split(".").pop().toLowerCase(), mime="application/octet-stream";
+              if(type==="pdf"&&(await blob.slice(0,5).text())==="%PDF-")mime="application/pdf";
+              if(type==="mp3")mime="audio/mpeg";
+              if(!item.isConnected||!token)return;
+              var object=URL.createObjectURL(blob.slice(0,blob.size,mime));submissionBlobs.push(object);
+              var save=el("a",null,"保存");save.href=object;save.download=name;actions.appendChild(save);
+              if(mime==="application/pdf")actions.insertBefore(submissionAnchor("PDFを開く",object),save);
+              if(type==="mp3"){var audio=el("audio");audio.src=object;audio.controls=true;audio.preload="metadata";result.appendChild(audio);}
+              if(type==="md"||type==="txt"){result.appendChild(el("pre",null,await blob.slice(0,128*1024).text()));}
+              load.hidden=true;status.textContent=type==="html"?"保存してブラウザで開いてください。":"";
+            }catch(error){load.disabled=false;status.textContent=error instanceof RangeError?"25MBを超えています。共有リンクで受け取ってください。":"ファイルを取得できませんでした。内容を更新して再試行してください。";}
+          });
+        }
+        list.appendChild(item);
+      });
+    }
+    search.addEventListener("input",function(){submissionQuery=search.value;render();});card.append(search,list);render();return card;
+  }
   function drawHome(){
     var v=document.getElementById("v-home");v.replaceChildren();
-    drawToday(v,cases());v.appendChild(requestSheetCard(requestSheetAdmin()));drawStaff(v,tasks());foot(v);
+    drawToday(v,cases());v.appendChild(requestSheetCard(requestSheetAdmin()));if(token)v.appendChild(submissionCard());drawStaff(v,tasks());foot(v);
   }
   function foot(parent){
     var f=el("p","foot","原本は非公開のGitHubリポジトリにあります。"); var a=el("a",null,"GitHubで開く"); a.href=REPO_URL; a.target="_blank"; a.rel="noopener"; f.appendChild(document.createTextNode(" ")); f.appendChild(a); parent.appendChild(f);
@@ -1201,7 +1302,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS"];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -1273,7 +1374,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
   }
   async function download(secret){
-    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
+    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS"||n==="SUBMISSIONS")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
   }
   function showData(res,position){
     var now=new Date().toISOString();
@@ -1325,7 +1426,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   });
   forget.addEventListener("click",function(){
     if(posting)return;
-    ++epoch; ++loadSeq; token=""; data={}; view="home"; caseQuery=""; caseFilter="all"; taskFilter="all";
+    ++epoch; ++loadSeq; token=""; data={}; view="home"; releaseSubmissionFiles(); submissionOpen=false; submissionQuery=""; caseQuery=""; caseFilter="all"; taskFilter="all";
     try{localStorage.removeItem(STORE);}catch(e){}
     document.querySelectorAll("section.view").forEach(function(s){s.replaceChildren();});
     locked(true); syncTopButton(); sync.textContent="GitHubに未接続"; msg.textContent="このブラウザのトークンを消しました。"; key.focus();
