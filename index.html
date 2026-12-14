@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ovP30AHswRceF2McbSbsh/h0kiXyXD+jrxitsON6pQU='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-R/SZuzClyCFpuP6yFrRd610tTn6TnxRen2cXAio2m/s='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -229,17 +229,10 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .proposal-field:first-child{border-top:0;background:var(--accent-pale,#edf6f2)}
 .proposal-pdf{min-height:44px;padding:8px 14px;margin:0 0 13px;border:1px solid var(--accent);border-radius:8px;color:var(--accent-ink);background:var(--accent);font:inherit;font-weight:700;cursor:pointer}
 .proposal-original{margin:12px 0 6px;font-weight:700;color:var(--muted)}
-.proposal-print{display:none}
-@media print{
-  @page{margin:15mm}
-  body.proposal-printing{display:block!important;overflow:visible!important;height:auto!important;background:white!important;color:#15201a!important}
-  body.proposal-printing>*:not(.proposal-print){display:none!important}
-  body.proposal-printing>.proposal-print{display:block!important;position:static!important;width:auto!important;font:11pt/1.65 system-ui,sans-serif}
-  .proposal-print h1{font-size:18pt;line-height:1.35}
-  .proposal-print .proposal-field{break-inside:avoid;border-color:#b8c3be}
-  .proposal-print h2,.proposal-print h3,.proposal-print h4,.proposal-print h5{break-after:avoid}
-  .proposal-print a{overflow-wrap:anywhere;color:inherit}
-}
+.proposal-pdf-status{color:var(--ink);font-size:.9rem;margin:0 0 8px}
+.proposal-pdf-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.proposal-pdf-actions:empty{display:none}
+.proposal-pdf-actions a,.proposal-pdf-actions button{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent-ink);background:var(--accent);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 </head>
@@ -1250,6 +1243,117 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     flush();
     return out;
   }
+  function proposalPdfBlob(pages){
+    var parts=[], at=0, offsets=[0], encoder=new TextEncoder();
+    function push(part){var data=typeof part==="string"?encoder.encode(part):part;parts.push(data);at+=data instanceof Blob?data.size:data.byteLength;}
+    function obj(id,body){offsets[id]=at;push(id+" 0 obj\n");body();push("\nendobj\n");}
+    push("%PDF-1.4\n");
+    obj(1,function(){push("<< /Type /Catalog /Pages 2 0 R >>");});
+    obj(2,function(){push("<< /Type /Pages /Count "+pages.length+" /Kids ["+pages.map(function(_,i){return (3+i*3)+" 0 R";}).join(" ")+"] >>");});
+    pages.forEach(function(page,i){
+      var p=3+i*3, bytes="q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n";
+      obj(p,function(){push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+(p+1)+" 0 R >> >> /Contents "+(p+2)+" 0 R >>");});
+      obj(p+1,function(){push("<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+page.size+" >>\nstream\n");push(page);push("\nendstream");});
+      obj(p+2,function(){push("<< /Length "+bytes.length+" >>\nstream\n"+bytes+"endstream");});
+    });
+    var xref=at;push("xref\n0 "+offsets.length+"\n0000000000 65535 f \n");
+    offsets.slice(1).forEach(function(offset){push(String(offset).padStart(10,"0")+" 00000 n \n");});
+    push("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+    return new Blob(parts,{type:"application/pdf"});
+  }
+  async function buildProposalPdf(title,source){
+    var width=1240,height=1754,pad=88,y=0,images=[],limit=24,blocks=[],c=document.createElement("canvas");
+    c.width=width;c.height=height;
+    var ctx=c.getContext("2d",{alpha:false});
+    if(!ctx||!c.toBlob)throw new Error("PDF unavailable");
+    function add(t,kind){
+      var value=t.replace(/[ \t\r]+/g," ").trim();
+      if(value)blocks.push([value,kind]);
+    }
+    function walk(n){
+      if(n.nodeType!==1){if(n.nodeType===3)add(n.textContent,"body");return;}
+      var tag=n.tagName;
+      if(tag==="DL"){Array.from(n.children).forEach(function(row){
+        var term=row.querySelector("dt"),detail=row.querySelector("dd");
+        if(term&&detail){add(term.textContent,"label");add(detail.textContent,"body");}
+      });return;}
+      if(/^H[1-6]$/.test(tag)||tag==="SUMMARY"){add(n.textContent,"label");return;}
+      if(tag==="P"||tag==="PRE"||tag==="TABLE"||tag==="BLOCKQUOTE"){add(n.innerText||n.textContent,n.classList.contains("proposal-original")?"label":"body");return;}
+      if(tag==="UL"||tag==="OL"){Array.from(n.children).forEach(function(li,i){
+        var lead=Array.from(li.childNodes).filter(function(ch){return ch.nodeName!=="OL"&&ch.nodeName!=="UL";}).map(function(ch){return ch.textContent;}).join("").trim();
+        add((tag==="OL"?(i+1)+". ":"• ")+lead,"body");
+        Array.from(li.children).filter(function(ch){return ch.tagName==="OL"||ch.tagName==="UL";}).forEach(walk);
+      });return;}
+      Array.from(n.childNodes).forEach(walk);
+    }
+    if(source.textContent.length>40000)throw new RangeError("PDF too long");
+    Array.from(source.childNodes).forEach(walk);
+    var fonts={title:"700 44px",label:"700 29px",body:"400 28px"};
+    var step={title:63,label:43,body:42}, tail={title:22,label:6,body:16};
+    function begin(){
+      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);
+      ctx.fillStyle="#245a4a";ctx.fillRect(pad,66,width-2*pad,6);
+      ctx.font="600 24px sans-serif";ctx.fillText("イロハミント社内ポータル ／ 採用提案",pad,113);
+      y=170;
+    }
+    async function finish(){
+      if(images.length>=limit)throw new RangeError("PDF too long");
+      ctx.font="400 22px sans-serif";ctx.fillStyle="#40544d";ctx.textAlign="right";ctx.fillText(String(images.length+1),width-pad,height-71);ctx.textAlign="left";
+      var data=await new Promise(function(resolve){c.toBlob(resolve,"image/jpeg",0.91);});
+      if(!data||data.type!=="image/jpeg")throw new Error("PDF image unavailable");
+      images.push(data);
+    }
+    begin();
+    try{
+      for(var item of [[title,"title"]].concat(blocks)){
+        var kind=item[1], font=fonts[kind]+" sans-serif", color=kind==="label"?"#245a4a":"#192923";
+        for(var paragraph of item[0].split("\n")){
+          ctx.font=font;var wrapped=[],part="";
+          for(var char of paragraph){
+            if(part&&ctx.measureText(part+char).width>width-2*pad){wrapped.push(part);part=char;}else{part+=char;}
+          }
+          wrapped.push(part);
+          for(var line of wrapped){
+            if(y>height-pad-38||(kind==="label"&&y+step.body+step.label>height-pad-38)){await finish();begin();}
+            ctx.font=font;ctx.fillStyle=color;ctx.fillText(line,pad,y);y+=step[kind];
+          }
+        }
+        y+=tail[kind];
+      }
+      await finish();return proposalPdfBlob(images);
+    }finally{c.width=0;c.height=0;}
+  }
+  function addProposalPdf(section,title){
+    var original=section.cloneNode(true);
+    var button=el("button","proposal-pdf","この提案のPDFを作る");button.type="button";
+    var status=el("p","proposal-pdf-status");status.setAttribute("role","status");status.hidden=true;
+    var actions=el("div","proposal-pdf-actions");
+    button.addEventListener("click",async function(){
+      if(button.disabled)return;
+      button.disabled=true;status.hidden=false;status.textContent="PDFを作成中…";
+      try{
+        var pdf=await buildProposalPdf(title,original);
+        if(!section.isConnected)return;
+        var name=title.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,80)+".pdf";
+        var url=URL.createObjectURL(pdf);submissionBlobs.push(url);
+        var open=submissionAnchor("PDFを開く",url);
+        var save=el("a",null,"ファイルに保存");save.href=url;save.download=name;
+        actions.append(open,save);
+        if(typeof File==="function"&&typeof navigator.share==="function"&&typeof navigator.canShare==="function"){
+          try{
+            var shareData={files:[new File([pdf],name,{type:"application/pdf"})]};
+            if(navigator.canShare(shareData)){
+              var share=el("button",null,"共有・保存");share.type="button";
+              share.addEventListener("click",async function(){try{await navigator.share(shareData);}catch(error){if(error.name!=="AbortError")status.textContent="共有できませんでした。「PDFを開く」か「ファイルに保存」をお試しください。";}});
+              actions.prepend(share);
+            }
+          }catch(ignore){}
+        }
+        button.hidden=true;status.textContent="PDFができました。";
+      }catch(error){button.disabled=false;status.textContent=error instanceof RangeError?"この提案は長すぎてPDFにできませんでした。":"PDFを作れませんでした。もう一度お試しください。";}
+    });
+    section.prepend(button,status,actions);
+  }
   function formatProposal(section){
     var box=section.closest("details"), summary=box&&box.querySelector("summary"), title=summary&&summary.querySelector("h2");
     if(!title)return;
@@ -1281,19 +1385,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
     var states=Array.from(summary.querySelectorAll(".proposal-stamp")).map(function(s){return s.dataset.state;});
     if(!states.includes("adopt")||states.some(function(s){return s!=="adopt";}))return;
-    var printable=section.cloneNode(true), caption=title.textContent.trim();
-    printable.querySelectorAll("details").forEach(function(d){d.open=true;});
-    var printButton=el("button","proposal-pdf","この提案を印刷・PDF保存");
-    printButton.type="button";
-    printButton.addEventListener("click",function(){
-      var old=document.querySelector("body > .proposal-print");if(old)old.remove();
-      var page=el("article","proposal-print");
-      page.append(el("p",null,"イロハミント社内ポータル ／ 採用提案"),el("h1",null,caption),printable.cloneNode(true));
-      document.body.appendChild(page);document.body.classList.add("proposal-printing");
-      window.addEventListener("afterprint",function(){page.remove();if(!document.querySelector("body > .proposal-print"))document.body.classList.remove("proposal-printing");},{once:true});
-      window.print();
-    });
-    section.prepend(printButton);
+    addProposalPdf(section,title.textContent.trim());
   }
   function drawMd(id,name){
     var v=document.getElementById(id); v.replaceChildren(); var box=el("div","md"); var md=name.split("+").map(function(n){return (data[n]||{}).md||"";}).filter(Boolean).join("\n\n---\n\n");
