@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-R/SZuzClyCFpuP6yFrRd610tTn6TnxRen2cXAio2m/s='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-na1cQpiqZqXoQbudYqBNdPmSBERJQOAx0nnoqaAvpI4='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -233,6 +233,18 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .proposal-pdf-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .proposal-pdf-actions:empty{display:none}
 .proposal-pdf-actions a,.proposal-pdf-actions button{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent-ink);background:var(--accent);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+
+#more-nav button{padding-inline:6px}
+.history-card h1{font-size:1.25rem;margin:0 0 7px}
+.history-intro,.history-count{color:var(--muted);font-size:.86rem;margin:0 0 13px}
+.history-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;margin-bottom:6px}
+.history-day{position:relative;margin:0 0 16px 5px;padding-left:17px;border-left:2px solid var(--line)}
+.history-day h2{margin:0 0 9px;color:var(--accent);font-size:.95rem;line-height:1.5}
+.history-day h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent);position:absolute;left:-5.5px;top:7px}
+.history-event{padding:10px 11px;margin:0 0 7px;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
+.history-event h3{font-size:1rem;margin:4px 0 3px}
+.history-event p{margin:0;line-height:1.6;font-size:.91rem}
+.history-tag{color:var(--accent);font-size:.75rem;font-weight:800}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 </head>
@@ -274,6 +286,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <button role="tab" data-v="res" aria-controls="v-res" aria-selected="false">調査</button>
   <button role="tab" data-v="prop" aria-controls="v-prop" aria-selected="false">提案</button>
   <button role="tab" data-v="rules" aria-controls="v-rules" aria-selected="false">ルール</button>
+  <button role="tab" data-v="history" aria-controls="v-history" aria-selected="false">歩み</button>
 </nav>
 <main id="main" hidden>
   <section class="view on" id="v-home" aria-labelledby="t-home"></section>
@@ -285,6 +298,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <section class="view" id="v-res"></section>
   <section class="view" id="v-prop"></section>
   <section class="view" id="v-rules"></section>
+  <section class="view" id="v-history"></section>
 </main>
 <button id="back-to-top" type="button" class="back-to-top" aria-label="ページの先頭へ戻る" hidden><span aria-hidden="true">↑</span> 上へ</button>
 
@@ -1436,10 +1450,50 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     s.textContent="最終同期 "+txt+(old?"（古い可能性があります。「更新」を押してください）":"");
     s.className="sync"+(old?" stale":"");
   }
-  function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); }
+  var historyQuery="";
+  function drawHistory(){
+    var v=document.getElementById("v-history"); v.replaceChildren();
+    var card=el("section","card history-card"), head=el("h1",null,"イロハミントの歩み");
+    card.append(head,el("p","history-intro","仕事の節目を日付で振り返る、社内用の記録です。2026年12月12日から記録しています。"));
+    var raw=(data.HISTORY||{}).md;
+    if(!raw){
+      card.append(el("p","empty","記録を取得できません。「内容更新」で再読み込みしてください。"));v.appendChild(card);return;
+    }
+    var timeline=new Map(), day=null;
+    raw.split(/\r?\n/).forEach(function(line){
+      var date=/^##[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/.exec(line);
+      if(date){day=date[1];if(!timeline.has(day))timeline.set(day,[]);return;}
+      if(/^#{1,2}\s/.test(line)){day=null;return;}
+      var event=/^-\s+【([^】]+)】([^：]+)：(.+)$/.exec(line);
+      if(day&&event)timeline.get(day).push({tag:event[1].trim(),title:event[2].trim(),body:event[3].trim()});
+    });
+    var input=el("input","history-search"), list=el("div","history-timeline");
+    input.type="search";input.placeholder="出来事を検索";input.setAttribute("aria-label","歩みの出来事を検索");input.value=historyQuery;
+    var count=el("p","history-count");count.setAttribute("role","status");
+    card.append(input,count,list);v.appendChild(card);
+    function norm(s){return s.normalize("NFKC").toLocaleLowerCase("ja-JP");}
+    function render(){
+      list.replaceChildren();var q=norm(historyQuery).trim().split(/\s+/).filter(Boolean), matches=0;
+      Array.from(timeline.keys()).sort().reverse().forEach(function(date){
+        var events=timeline.get(date).filter(function(row){var hay=norm(date+" "+row.tag+" "+row.title+" "+row.body);return q.every(function(term){return hay.includes(term);});});
+        if(!events.length)return;
+        matches+=events.length;
+        var group=el("section","history-day"), h=el("h2"), d=date.split("-"), time=el("time",null,d[0]+"年"+Number(d[1])+"月"+Number(d[2])+"日");
+        time.dateTime=date;h.appendChild(time);group.appendChild(h);
+        events.forEach(function(row){
+          var article=el("article","history-event");article.append(el("span","history-tag",row.tag),el("h3",null,row.title),el("p",null,row.body));group.appendChild(article);
+        });
+        list.appendChild(group);
+      });
+      count.textContent=matches+"件";
+      if(!matches)list.appendChild(el("p","empty",q.length?"検索に一致する出来事はありません。":"まだ出来事の記録はありません。"));
+    }
+    input.addEventListener("input",function(){historyQuery=input.value;render();});render();foot(v);
+  }
+  function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); drawHistory(); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
   function isConversation(name){return name==="chat"||name==="leaders";}
-  function isMore(name){return name==="res"||name==="prop"||name==="rules";}
+  function isMore(name){return name==="res"||name==="prop"||name==="rules"||name==="history";}
   function isWork(name){return name==="cases"||name==="tasks";}
   var moreLast="res",workLast="cases";
   var chatEntry=0;
@@ -1492,7 +1546,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
 
   /* 画面の左右スワイプでタブを移動する */
   (function(){
-    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","submissions","res","prop","rules"];
+    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","submissions","res","prop","rules","history"];
     var REDUCE2=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     var st=null;
     function curSec(){return document.getElementById("v-"+view);}
@@ -1533,7 +1587,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS"];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
