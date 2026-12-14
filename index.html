@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-na1cQpiqZqXoQbudYqBNdPmSBERJQOAx0nnoqaAvpI4='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-JtpSdEPqacmLNGqv/ApEm6HyLdMkozL1c+RARh5G5uo='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -89,7 +89,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .who{display:flex;gap:10px;align-items:flex-start}
 .who>div{min-width:0;flex:1}
 .metaline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:12px;color:var(--muted)}
-.legend{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-top:4px;font-size:11px;color:var(--muted);text-align:center}
+.legend{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:4px;font-size:11px;color:var(--muted);text-align:center}
 .legend .tag{flex-direction:column;gap:2px;margin:0;justify-content:flex-start;min-width:0}
 .legend .av.sm{width:24px;height:24px}
 .legend .av.sm.ini{font-size:13px}
@@ -663,11 +663,11 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var data={}; var view="home"; var taskFilter="all"; var caseQuery=""; var caseFilter="all";
 
   function el(tag,cls,text){var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
-  var AV={Claude:"img/claude.webp",Shine:"img/shine.webp",Muse:"img/muse.webp",Grok:"img/grok.webp",Gemini:"img/mini.webp","湊音ヒロ":"img/hiro.webp"};
-  var DN={Claude:"くろ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに"};
-  function dn(t){return String(t==null?"":t).replace(/Claude|Shine|Muse|Grok|Gemini/g,function(m){return DN[m];});}
+  var AV={Claude:"img/claude.webp",Shine:"img/shine.webp",Muse:"img/muse.webp",Grok:"img/grok.webp",Gemini:"img/mini.webp",Cursor:"uru.webp","湊音ヒロ":"img/hiro.webp"};
+  var DN={Claude:"くろ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに",Cursor:"うる"};
+  function dn(t){return String(t==null?"":t).replace(/Claude|Shine|Muse|Grok|Gemini|\bCursor\b/g,function(m){return DN[m];});}
   function avatar(name,small){
-    var n=(name||"").trim(); var cls="av"+(small?" sm":"");
+    var n=(name||"").trim(); if(n==="うる") n="Cursor"; var cls="av"+(small?" sm":"");
     if(Object.hasOwn(AV,n)){var i=el("img",cls); i.alt=n; i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=AV[n]; return i;}
     var s=el("span",cls+" ini",n==="湊音ヒロ"?"ヒ":(n==="Gemini"?"み":(n.charAt(0)||"?"))); s.setAttribute("aria-hidden","true"); return s;
   }
@@ -1584,7 +1584,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     mainEl.addEventListener("touchcancel",function(){finish(true);},{passive:true});
   })();
 
-  var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
+  var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","Cursor","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
   var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY"];
