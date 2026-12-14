@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-hWAZv7KHuhoDlWkz8eLpEMHrqRlryiUdc3vf5B0/5cY='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-y02IvnyXKML/uEGg9hzuaf59NPxDhIracPf3gEsE6G4='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -37,6 +37,24 @@ nav button{flex:1;min-width:0;padding:10px 2px 8px;min-height:48px;border:0;back
 nav.subnav{background:var(--bg);justify-content:center;gap:6px;padding:4px 12px}
 nav.subnav button{flex:0 1 140px;min-height:38px;padding:5px 10px;border-radius:8px;border-bottom:0}
 .ops-table{max-width:100%;overflow-x:auto;overflow-wrap:anywhere}
+#v-ops .ops-intro h2,#v-ops .ops-section h3{margin:0 0 6px}
+#v-ops .ops-intro p{margin:0 0 10px;color:var(--muted)}
+#v-ops .ops-nav{display:flex;gap:6px;flex-wrap:wrap}
+#v-ops .ops-nav button{min-height:44px;padding:5px 10px;background:var(--bg);color:var(--accent);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+#v-ops .ops-section>.md{padding:0;background:none;border:0}
+#v-ops .ops-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#v-ops .ops-entry{padding:11px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-width:0;line-height:1.5}
+#v-ops .ops-heading{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:15px;font-weight:700}
+#v-ops .ops-date{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:20px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+#v-ops .ops-body{font-size:15px;line-height:1.55}
+#v-ops .ops-meta{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);font-size:13px}
+#v-ops .ops-label{display:block;margin-bottom:2px;color:var(--muted);font-size:12px;font-weight:700}
+#v-ops .ops-time{font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
+#v-ops .ops-time span{white-space:nowrap}
+#v-ops .ops-more{display:block;padding:0 9px 9px;margin:0 0 5px}
+#v-ops .ops-more:not([open]){padding-bottom:0}
+#v-ops .ops-section{scroll-margin-top:8px}
+@media(min-width:720px){#v-ops .ops-people{grid-template-columns:repeat(2,minmax(0,1fr))}}
 nav.subnav button[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px #1d2b2626}
 nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 nav button:focus-visible,.chip:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1520,25 +1538,74 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var end=lines.findIndex(function(line,i){return i>start&&/^#{1,2}\s/.test(line);});
     return lines.slice(start+1,end<0?undefined:end).join("\n").trim();
   }
+  var opsOlderOpen=false;
+  function opsCards(box){
+    box.querySelectorAll("table").forEach(function(table){
+      var heads=Array.from(table.querySelectorAll("thead th"),function(cell){return cell.textContent.trim();});
+      var key=heads.join("|");
+      var kind={
+        "日付|チームで見返す指示・判断|次の確認・状態":"memo",
+        "担当|時刻・頻度|内容と確認状況":"schedule",
+        "担当|主な仕事|残すもの・引き渡し":"role"
+      }[key];
+      var rows=Array.from(table.querySelectorAll("tbody tr"),function(row){return Array.from(row.cells);});
+      if(!kind||!rows.length||rows.some(function(row){return row.length!==3;}))return;
+      var grid=el("div","ops-grid"+(kind==="memo"?"":" ops-people")), older=el("div","ops-grid");
+      rows.forEach(function(cells,i){
+        var title=cells[0].textContent.trim(), card=el("article","ops-entry");
+        var head=el("h4","ops-heading");
+        if(kind==="memo")head.appendChild(el("span","ops-date",title));
+        else{
+          var who=Object.prototype.hasOwnProperty.call(REV,title)?REV[title]:({"うる":"Cursor","ヒロ":"湊音ヒロ"})[title];
+          if(who)head.appendChild(avatar(who,true));
+          head.appendChild(document.createTextNode(title));
+        }
+        var body=el("div",kind==="schedule"?"ops-body ops-time":"ops-body");
+        if(kind==="schedule"){
+          var parts=cells[1].textContent.trim().split(/(\d{2}:\d{2})/);
+          parts.forEach(function(part,i){body.appendChild(i%2?el("span",null,part):document.createTextNode(part));});
+        }else body.append.apply(body,Array.from(cells[1].childNodes));
+        var meta=el("div","ops-meta"), label={memo:"次の確認・状態",schedule:"確認状況",role:"残すもの・引き渡し"}[kind];
+        meta.appendChild(el("span","ops-label",label));
+        meta.append.apply(meta,Array.from(cells[2].childNodes));
+        card.append(head,body,meta);
+        (kind==="memo"&&i>=3?older:grid).appendChild(card);
+      });
+      table.replaceWith(grid);
+      if(older.childElementCount){
+        var more=el("details","ops-more");
+        more.open=opsOlderOpen;
+        more.addEventListener("toggle",function(){opsOlderOpen=more.open;});
+        more.append(el("summary",null,"残りの指示メモ（"+older.childElementCount+"件）"),older);
+        grid.after(more);
+      }
+    });
+  }
   function drawOps(){
     var v=document.getElementById("v-ops");v.replaceChildren();
     var guide=(data[OPS_MEMO]||{}).md||"", roles=(data[OPS_ROLES]||{}).md||"";
-    var intro=el("section","card");
-    intro.append(el("h2",null,"運営メモ"),el("p",null,"日々の指示とチームの動き。個別の依頼は「業務連絡」で確認できます。"));
+    var intro=el("section","card ops-intro"), nav=el("nav","ops-nav");
+    nav.setAttribute("aria-label","運営メモの目次");
+    intro.append(el("h2",null,"運営メモ"),el("p",null,"個別の依頼は「業務連絡」へ。"),nav);
     v.appendChild(intro);
     [
-      ["ヒロの指示メモ",opsSection(guide,"ヒロの指示メモ")],
-      ["みんなの巡回時間（日本時間）",opsSection(guide,"定時巡回・調査")],
-      ["役割分担・試行中のこと",roles.replace(/^# [^\r\n]*(?:\r?\n|$)/,"").trim()]
+      ["ヒロの指示メモ",opsSection(guide,"ヒロの指示メモ"),"指示メモ"],
+      ["みんなの巡回時間（日本時間）",opsSection(guide,"定時巡回・調査"),"巡回時間"],
+      ["役割分担・試行中のこと",roles.replace(/^# [^\r\n]*(?:\r?\n|$)/,"").trim(),"役割分担"]
     ].forEach(function(entry){
-      var section=el("section","card"), box=el("div","md");
-      section.append(el("h3",null,entry[0]),box);
+      var section=el("section","card ops-section"), box=el("div","md"), title=el("h3",null,entry[0]);
+      var jump=el("button","btn",entry[2]);jump.type="button";
+      title.tabIndex=-1;
+      jump.addEventListener("click",function(){title.focus({preventScroll:true});section.scrollIntoView({block:"start"});});
+      nav.appendChild(jump);
+      section.append(title,box);
       if(!entry[1])box.appendChild(el("p","empty","このメモはまだ読み込めません。内容更新で再取得できます。"));
       else if(window.marked&&window.DOMPurify){
         box.appendChild(DOMPurify.sanitize(marked.parse(entry[1]),{
           RETURN_DOM_FRAGMENT:true,ALLOWED_TAGS:["p","h2","h3","h4","strong","em","del","code","pre","ul","ol","li","blockquote","table","thead","tbody","tr","th","td","br","hr"],
           ALLOWED_ATTR:["start"],ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false
         }));
+        opsCards(box);
         cardTables(box);
         box.querySelectorAll("table").forEach(function(table){var scroll=el("div","ops-table");table.replaceWith(scroll);scroll.appendChild(table);});
       }else box.appendChild(el("pre",null,entry[1]));
