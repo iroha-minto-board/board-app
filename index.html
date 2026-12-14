@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-W5Dsa+ZF1/xkH3h5YZINeVDfU+ny+cdJ29nN5XneZ20='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-L3/lwWDAvcDns+msNmChpwj/BMOZnmGq3bk6o+6p1co='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -669,9 +669,30 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var AV={Claude:"img/claude.webp",Shine:"img/shine.webp",Muse:"img/muse.webp",Grok:"img/grok.webp",Gemini:"img/mini.webp",Cursor:"uru.webp","湊音ヒロ":"img/hiro.webp"};
   var DN={Claude:"くろ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに",Cursor:"うる"};
   function dn(t){return String(t==null?"":t).replace(/Claude|Shine|Muse|Grok|Gemini|\bCursor\b/g,function(m){return DN[m];});}
+  var privateAvatars=Object.create(null), privateAvatarSource="";
+  function clearPrivateAvatars(){
+    Object.values(privateAvatars).forEach(function(url){URL.revokeObjectURL(url);});
+    privateAvatars=Object.create(null); privateAvatarSource="";
+  }
+  function loadPrivateAvatars(raw){
+    if(raw===privateAvatarSource)return;
+    clearPrivateAvatars();
+    if(typeof raw!=="string"||raw.length>420000)return;
+    try{
+      var files=JSON.parse(raw);
+      Object.keys(AV).forEach(function(name){
+        var encoded=files&&Object.hasOwn(files,name)?files[name]:null;
+        if(typeof encoded!=="string"||encoded.length>60000||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return;
+        var bytes=atob(encoded);
+        if(bytes.length<20||bytes.slice(0,4)!=="RIFF"||bytes.slice(8,12)!=="WEBP")return;
+        privateAvatars[name]=URL.createObjectURL(new Blob([Uint8Array.from(bytes,function(c){return c.charCodeAt(0);})],{type:"image/webp"}));
+      });
+      privateAvatarSource=raw;
+    }catch(ignore){}
+  }
   function avatar(name,small){
     var n=(name||"").trim(); if(n==="うる") n="Cursor"; var cls="av"+(small?" sm":"");
-    if(Object.hasOwn(AV,n)){var i=el("img",cls); i.alt=n; i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=AV[n]; return i;}
+    if(Object.hasOwn(AV,n)){var i=el("img",cls); i.alt=n; i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=privateAvatars[n]||AV[n]; return i;}
     var s=el("span",cls+" ini",n==="湊音ヒロ"?"ヒ":(n==="Gemini"?"み":(n.charAt(0)||"?"))); s.setAttribute("aria-hidden","true"); return s;
   }
   function nameTags(text){
@@ -1619,12 +1640,20 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     mainEl.addEventListener("touchcancel",function(){finish(true);},{passive:true});
   })();
 
-  var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","Cursor","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
+  var lg=document.getElementById("legend");
+  function drawLegend(){
+    lg.replaceChildren();
+    ["Claude","Shine","Muse","Grok","Gemini","Cursor","湊音ヒロ"].forEach(function(n){
+      var t=el("span","tag"); t.appendChild(avatar(n,true));
+      t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);
+    });
+  }
+  drawLegend();
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
   var OPS_MEMO="submissions/patrol-and-hiro-memos", OPS_ROLES="submissions/team-roles-trial-20261214";
   function isOpsFile(name){return name===OPS_MEMO||name===OPS_ROLES;}
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY",OPS_MEMO,OPS_ROLES];
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY",OPS_MEMO,OPS_ROLES,"AVATARS"];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -1696,11 +1725,12 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
   }
   async function download(secret){
-    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS"||n==="SUBMISSIONS"||isOpsFile(n))return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
+    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS"||n==="SUBMISSIONS"||n==="AVATARS"||isOpsFile(n))return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
   }
   function showData(res,position){
     var now=new Date().toISOString();
     names.forEach(function(n,i){data[n]={name:n,md:res[i],syncedAt:now};});
+    loadPrivateAvatars((data.AVATARS||{}).md); drawLegend();
     locked(false); draw(); lastLoad=Date.now(); go(view,position);
   }
   async function unlock(secret,save){
@@ -1748,7 +1778,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   });
   forget.addEventListener("click",function(){
     if(posting)return;
-    ++epoch; ++loadSeq; token=""; data={}; view="home"; releaseSubmissionFiles(); submissionGroupsOpen.clear(); submissionQuery=""; workLast="cases"; caseQuery=""; caseFilter="all"; taskFilter="all";
+    ++epoch; ++loadSeq; token=""; data={}; view="home"; clearPrivateAvatars(); drawLegend(); releaseSubmissionFiles(); submissionGroupsOpen.clear(); submissionQuery=""; workLast="cases"; caseQuery=""; caseFilter="all"; taskFilter="all";
     try{localStorage.removeItem(STORE);}catch(e){}
     document.querySelectorAll("section.view").forEach(function(s){s.replaceChildren();});
     locked(true); syncTopButton(); sync.textContent="GitHubに未接続"; msg.textContent="このブラウザのトークンを消しました。"; key.focus();
