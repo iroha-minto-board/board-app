@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-JhxSFFeroC937tTJMt8yaaNUsQndqy0fFxfg/frnzQE='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-ovP30AHswRceF2McbSbsh/h0kiXyXD+jrxitsON6pQU='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -216,6 +216,30 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .case-filters .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .case-results{margin:0 0 8px;color:var(--muted);font-size:12px}
 .today-link:focus-visible,.today-stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.proposal-card{border:1px solid var(--line);border-radius:15px;margin:12px 0;overflow:hidden;background:var(--card,#fff)}
+.proposal-card>summary{display:flex;flex-wrap:wrap;gap:8px;padding:13px 14px;align-items:center;cursor:pointer}
+.proposal-card>summary>h2{flex:1 1 55%;min-width:0;overflow-wrap:anywhere;margin:0}
+.proposal-card>summary .proposal-preview{flex:0 0 100%;font-size:.9rem;line-height:1.55;color:var(--text,#1d2b26);padding-left:6px}
+.proposal-card>summary .proposal-preview strong{color:var(--accent-ink);margin-right:.55em}
+.proposal-sheet{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.proposal-sheet dt{font-weight:800;color:var(--accent-ink)}
+.proposal-sheet dd{margin:3px 0 0;line-height:1.65;overflow-wrap:anywhere}
+.proposal-field{padding:10px 13px;border-top:1px solid var(--line)}
+.proposal-field:first-child{border-top:0;background:var(--accent-pale,#edf6f2)}
+.proposal-pdf{min-height:44px;padding:8px 14px;margin:0 0 13px;border:1px solid var(--accent);border-radius:8px;color:var(--accent-ink);background:var(--card,#fff);font:inherit;cursor:pointer}
+.proposal-original{margin:12px 0 6px;font-weight:700;color:var(--muted)}
+.proposal-print{display:none}
+@media print{
+  @page{margin:15mm}
+  body.proposal-printing{display:block!important;overflow:visible!important;height:auto!important;background:white!important;color:#15201a!important}
+  body.proposal-printing>*:not(.proposal-print){display:none!important}
+  body.proposal-printing>.proposal-print{display:block!important;position:static!important;width:auto!important;font:11pt/1.65 system-ui,sans-serif}
+  .proposal-print h1{font-size:18pt;line-height:1.35}
+  .proposal-print .proposal-field{break-inside:avoid;border-color:#b8c3be}
+  .proposal-print h2,.proposal-print h3,.proposal-print h4,.proposal-print h5{break-after:avoid}
+  .proposal-print a{overflow-wrap:anywhere;color:inherit}
+}
 </style>
 <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
 </head>
@@ -1161,7 +1185,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     });
   }
   function proposalKey(title){
-    return dn(title).normalize("NFKC").replace(/^\s*\d{4}-\d{2}-\d{2}\s*\/\s*[^/]+\s*\/\s*/,"").replace(/\s+/g,"");
+    return dn(title).normalize("NFKC").replace(/\s*\(湊音ヒロ確認済み\)\s*$/,"").replace(/^\s*\d{4}-\d{2}-\d{2}\s*\/\s*[^/]+\s*\/\s*/,"").replace(/\s+/g,"");
   }
   var stampLabels={"保":"保留","不":"不採用","採":"採用","済":"決定版に置き換え済み"}, stampColors={"保":"hold","不":"reject","採":"adopt","済":"closed"};
   function parseSharedStamps(){
@@ -1226,6 +1250,51 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     flush();
     return out;
   }
+  function formatProposal(section){
+    var box=section.closest("details"), summary=box&&box.querySelector("summary"), title=summary&&summary.querySelector("h2");
+    if(!title)return;
+    box.classList.add("proposal-card");
+    var sheet=el("dl","proposal-sheet"), brief=null, order=["結論","背景","具体案","注意点","次の一手"], rows=new Map();
+    for(var node=section.firstElementChild;node&&node.nodeName==="P";node=node.nextElementSibling){
+      var label=node.firstElementChild;
+      if(!label||label.nodeName!=="STRONG")break;
+      var key=label.textContent.trim();
+      if(!order.includes(key)||rows.has(key))break;
+      var value=node.textContent.slice(label.textContent.length).replace(/^\s*[：:]\s*/,"").trim();
+      if(!value)break;
+      rows.set(key,{node:node,value:value});
+    }
+    order.forEach(function(key){
+      var row=rows.get(key);if(!row)return;
+      var term=el("div","proposal-field");
+      term.append(el("dt",null,key),el("dd",null,row.value));sheet.appendChild(term);
+      if(key==="結論")brief=row.value;
+      row.node.remove();
+    });
+    if(sheet.children.length){
+      section.prepend(sheet,el("p","proposal-original","提案の原文"));
+    }
+    if(brief){
+      var preview=el("span","proposal-preview");
+      preview.append(el("strong",null,"結論"),document.createTextNode(brief));
+      summary.appendChild(preview);
+    }
+    var states=Array.from(summary.querySelectorAll(".proposal-stamp")).map(function(s){return s.dataset.state;});
+    if(!states.includes("adopt")||states.some(function(s){return s!=="adopt";}))return;
+    var printable=section.cloneNode(true), caption=title.textContent.trim();
+    printable.querySelectorAll("details").forEach(function(d){d.open=true;});
+    var printButton=el("button","proposal-pdf","この提案を印刷・PDF保存");
+    printButton.type="button";
+    printButton.addEventListener("click",function(){
+      var old=document.querySelector("body > .proposal-print");if(old)old.remove();
+      var page=el("article","proposal-print");
+      page.append(el("p",null,"イロハミント社内ポータル ／ 採用提案"),el("h1",null,caption),printable.cloneNode(true));
+      document.body.appendChild(page);document.body.classList.add("proposal-printing");
+      window.addEventListener("afterprint",function(){page.remove();if(!document.querySelector("body > .proposal-print"))document.body.classList.remove("proposal-printing");},{once:true});
+      window.print();
+    });
+    section.prepend(printButton);
+  }
   function drawMd(id,name){
     var v=document.getElementById(id); v.replaceChildren(); var box=el("div","md"); var md=name.split("+").map(function(n){return (data[n]||{}).md||"";}).filter(Boolean).join("\n\n---\n\n");
     var proposalRecords=new Map(), unmatchedStamps=[];
@@ -1254,7 +1323,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       }} var sb=document.createElement("div"); sb.className="sec"; d.appendChild(sm); d.appendChild(sb); out.appendChild(d); return sb; }
       if(id==="v-res")kids=researchOrder(kids);
       kids.forEach(function(n){ if(n.nodeName==="H2"){ secBox=mk(n); cur="h2"; } else if(n.nodeName==="HR"||n.nodeName==="H1"){ cur=null; secBox=null; out.appendChild(n); if(n.nodeName==="H1"&&/ミントの引き出し/.test(n.textContent))out.appendChild(drawerCard()); } else if(cur){ secBox.appendChild(n); } else if(n.nodeType===1){ secBox=mk("説明を見る"); cur="intro"; secBox.appendChild(n); } else { out.appendChild(n); } });
-      box.appendChild(out); box.querySelectorAll(".sec").forEach(swipeify); }
+      box.appendChild(out); if(name==="PROPOSALS")box.querySelectorAll(".sec").forEach(formatProposal); box.querySelectorAll(".sec").forEach(swipeify); }
     else { var pre=el("pre",null,md); pre.style.whiteSpace="pre-wrap"; box.appendChild(pre); }
     if(name==="PROPOSALS"){
       v.appendChild(el("p","stamp-guide",(data.STAMPS||{}).md===null?"共有スタンプを取得できません。「更新」で再確認できます。":"共有スタンプ：採＝採用、保＝保留、不＝不採用、済＝決定版に置き換え済み。"));
