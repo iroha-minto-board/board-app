@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-L3/lwWDAvcDns+msNmChpwj/BMOZnmGq3bk6o+6p1co='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-hWAZv7KHuhoDlWkz8eLpEMHrqRlryiUdc3vf5B0/5cY='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -667,7 +667,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
 
   function el(tag,cls,text){var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
   var AV={Claude:"img/claude.webp",Shine:"img/shine.webp",Muse:"img/muse.webp",Grok:"img/grok.webp",Gemini:"img/mini.webp",Cursor:"uru.webp","湊音ヒロ":"img/hiro.webp"};
-  var DN={Claude:"くろ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに",Cursor:"うる"};
+  var DN={Claude:"くぅ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに",Cursor:"うる"};
   function dn(t){return String(t==null?"":t).replace(/Claude|Shine|Muse|Grok|Gemini|\bCursor\b/g,function(m){return DN[m];});}
   var privateAvatars=Object.create(null), privateAvatarSource="";
   function clearPrivateAvatars(){
@@ -691,7 +691,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }catch(ignore){}
   }
   function avatar(name,small){
-    var n=(name||"").trim(); if(n==="うる") n="Cursor"; var cls="av"+(small?" sm":"");
+    var n=(name||"").trim(); if(n==="うる") n="Cursor"; if(n==="くろ"||n==="くぅ") n="Claude"; var cls="av"+(small?" sm":"");
     if(Object.hasOwn(AV,n)){var i=el("img",cls); i.alt=n; i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=privateAvatars[n]||AV[n]; return i;}
     var s=el("span",cls+" ini",n==="湊音ヒロ"?"ヒ":(n==="Gemini"?"み":(n.charAt(0)||"?"))); s.setAttribute("aria-hidden","true"); return s;
   }
@@ -1140,17 +1140,17 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var xb=el("button","x","×"); xb.type="button"; xb.setAttribute("aria-label","閉じる"); row.appendChild(go); row.appendChild(xb); bodyBox.appendChild(ta); bodyBox.appendChild(row); bodyBox.appendChild(hint); cp.appendChild(openBtn); cp.appendChild(bodyBox); v.appendChild(cp);
     openBtn.addEventListener("click",function(){cp.classList.remove("closed"); ta.focus();}); xb.addEventListener("click",function(){cp.classList.add("closed");});
   }
-  var SW=0, REV={"くろ":"Claude","しゃん":"Shine","みゅー":"Muse","ろこ":"Grok","みに":"Gemini"};
+  var SW=0, REV={"くろ":"Claude","くぅ":"Claude","しゃん":"Shine","みゅー":"Muse","ろこ":"Grok","みに":"Gemini"};
   var REDUCE=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   function comments(cm){
     var lis=Array.prototype.slice.call(cm.querySelectorAll("li")); var list=document.createElement("div"); list.className="cmlist";
     lis.forEach(function(li){
-      var h=li.innerHTML, m=/^\s*(くろ|しゃん|みゅー|ろこ|みに|湊音ヒロ|Claude|Shine|Muse|Grok|Gemini)\s*(\d{4}-\d{2}-\d{2}(?:[ \t]+\d{1,2}:\d{2})?)?\s*[:：]\s*([\s\S]*)$/.exec(h);
+      var h=li.innerHTML, m=/^\s*(くろ|くぅ|しゃん|みゅー|ろこ|みに|湊音ヒロ|Claude|Shine|Muse|Grok|Gemini)\s*(\d{4}-\d{2}-\d{2}(?:[ \t]+\d{1,2}:\d{2})?)?\s*[:：]\s*([\s\S]*)$/.exec(h);
       var row=document.createElement("div"); row.className="cm";
       if(m){
         row.appendChild(avatar(REV[m[1]]||m[1],false));
         var tx=document.createElement("div"); tx.className="tx"; var t=document.createElement("div"); t.className="t";
-        var nm=document.createElement("b"); nm.textContent=m[1]; t.appendChild(nm); if(m[2])t.appendChild(document.createTextNode(m[2]));
+        var nm=document.createElement("b"); nm.textContent=dn(m[1]); t.appendChild(nm); if(m[2])t.appendChild(document.createTextNode(m[2]));
         var bd=document.createElement("div"); bd.innerHTML=m[3]; tx.appendChild(t); tx.appendChild(bd); row.appendChild(tx);
       } else { var tx2=document.createElement("div"); tx2.className="tx"; var bd2=document.createElement("div"); bd2.innerHTML=h; tx2.appendChild(bd2); row.appendChild(tx2); }
       list.appendChild(row);
