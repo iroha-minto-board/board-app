@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-JtpSdEPqacmLNGqv/ApEm6HyLdMkozL1c+RARh5G5uo='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-W5Dsa+ZF1/xkH3h5YZINeVDfU+ny+cdJ29nN5XneZ20='; style-src 'unsafe-inline'; img-src 'self'; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -36,6 +36,7 @@ nav{display:flex;flex:none;background:var(--surface);border-bottom:1px solid var
 nav button{flex:1;min-width:0;padding:10px 2px 8px;min-height:48px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:500;cursor:pointer;border-bottom:3px solid transparent}
 nav.subnav{background:var(--bg);justify-content:center;gap:6px;padding:4px 12px}
 nav.subnav button{flex:0 1 140px;min-height:38px;padding:5px 10px;border-radius:8px;border-bottom:0}
+.ops-table{max-width:100%;overflow-x:auto;overflow-wrap:anywhere}
 nav.subnav button[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px #1d2b2626}
 nav button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 nav button:focus-visible,.chip:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -281,6 +282,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 <nav id="work-nav" class="subnav" hidden role="tablist" aria-label="仕事の切り替え">
   <button role="tab" id="t-cases" data-v="cases" aria-controls="v-cases" aria-selected="false">案件</button>
   <button role="tab" id="t-tasks" data-v="tasks" aria-controls="v-tasks" aria-selected="false">業務連絡</button>
+  <button role="tab" id="t-ops" data-v="ops" aria-controls="v-ops" aria-selected="false">運営メモ</button>
 </nav>
 <nav id="more-nav" class="subnav" hidden role="tablist" aria-label="その他の切り替え">
   <button role="tab" data-v="res" aria-controls="v-res" aria-selected="false">調査</button>
@@ -294,6 +296,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <section class="view" id="v-leaders" aria-labelledby="t-leaders"></section>
   <section class="view" id="v-cases" aria-labelledby="t-cases"></section>
   <section class="view" id="v-tasks" aria-labelledby="t-tasks"></section>
+  <section class="view" id="v-ops" aria-labelledby="t-ops"></section>
   <section class="view" id="v-submissions" aria-labelledby="t-submissions"></section>
   <section class="view" id="v-res"></section>
   <section class="view" id="v-prop"></section>
@@ -901,7 +904,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     var a=el("a",null,label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";return a;
   }
   function submissionCard(){
-    var card=el("section","card submissions"), md=(data.SUBMISSIONS||{}).md, rows=submissionRows(md);
+    var card=el("section","card submissions"), md=(data.SUBMISSIONS||{}).md, rows=submissionRows(md).filter(function(row){return !isOpsFile(row.path.replace(/\.md$/,""));});
     var heading=el("h2","submission-room-title","提出物");heading.tabIndex=-1;card.appendChild(heading);
     card.appendChild(el("p","submission-meta","案件やテーマごとに、リンクやファイルをまとめています。"));
     var list=el("div");
@@ -1490,11 +1493,43 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
     input.addEventListener("input",function(){historyQuery=input.value;render();});render();foot(v);
   }
-  function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); drawHistory(); }
+  function opsSection(md, prefix){
+    var lines=md.split(/\r?\n/), start=lines.findIndex(function(line){return line.indexOf("## "+prefix)===0;});
+    if(start<0)return "";
+    var end=lines.findIndex(function(line,i){return i>start&&/^#{1,2}\s/.test(line);});
+    return lines.slice(start+1,end<0?undefined:end).join("\n").trim();
+  }
+  function drawOps(){
+    var v=document.getElementById("v-ops");v.replaceChildren();
+    var guide=(data[OPS_MEMO]||{}).md||"", roles=(data[OPS_ROLES]||{}).md||"";
+    var intro=el("section","card");
+    intro.append(el("h2",null,"運営メモ"),el("p",null,"日々の指示とチームの動き。個別の依頼は「業務連絡」で確認できます。"));
+    v.appendChild(intro);
+    [
+      ["ヒロの指示メモ",opsSection(guide,"ヒロの指示メモ")],
+      ["みんなの巡回時間（日本時間）",opsSection(guide,"定時巡回・調査")],
+      ["役割分担・試行中のこと",roles.replace(/^# [^\r\n]*(?:\r?\n|$)/,"").trim()]
+    ].forEach(function(entry){
+      var section=el("section","card"), box=el("div","md");
+      section.append(el("h3",null,entry[0]),box);
+      if(!entry[1])box.appendChild(el("p","empty","このメモはまだ読み込めません。内容更新で再取得できます。"));
+      else if(window.marked&&window.DOMPurify){
+        box.appendChild(DOMPurify.sanitize(marked.parse(entry[1]),{
+          RETURN_DOM_FRAGMENT:true,ALLOWED_TAGS:["p","h2","h3","h4","strong","em","del","code","pre","ul","ol","li","blockquote","table","thead","tbody","tr","th","td","br","hr"],
+          ALLOWED_ATTR:["start"],ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false
+        }));
+        cardTables(box);
+        box.querySelectorAll("table").forEach(function(table){var scroll=el("div","ops-table");table.replaceWith(scroll);scroll.appendChild(table);});
+      }else box.appendChild(el("pre",null,entry[1]));
+      v.appendChild(section);
+    });
+    foot(v);
+  }
+  function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawOps(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); drawHistory(); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
   function isConversation(name){return name==="chat"||name==="leaders";}
   function isMore(name){return name==="res"||name==="prop"||name==="rules"||name==="history";}
-  function isWork(name){return name==="cases"||name==="tasks";}
+  function isWork(name){return name==="cases"||name==="tasks"||name==="ops";}
   var moreLast="res",workLast="cases";
   var chatEntry=0;
   function cancelChatEntry(){chatEntry++;}
@@ -1546,7 +1581,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
 
   /* 画面の左右スワイプでタブを移動する */
   (function(){
-    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","submissions","res","prop","rules","history"];
+    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","ops","submissions","res","prop","rules","history"];
     var REDUCE2=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     var st=null;
     function curSec(){return document.getElementById("v-"+view);}
@@ -1587,7 +1622,9 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var lg=document.getElementById("legend"); ["Claude","Shine","Muse","Grok","Gemini","Cursor","湊音ヒロ"].forEach(function(n){var t=el("span","tag"); t.appendChild(avatar(n,true)); t.appendChild(document.createTextNode(n==="湊音ヒロ"?"ヒロ":dn(n))); lg.appendChild(t);});
   var API="https://api.github.com/repos/minatohiro-official/iroha-minto-board/contents/";
   var STORE="iroha-minto-board-app:token:v1";
-  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY"];
+  var OPS_MEMO="submissions/patrol-and-hiro-memos", OPS_ROLES="submissions/team-roles-trial-20261214";
+  function isOpsFile(name){return name===OPS_MEMO||name===OPS_ROLES;}
+  var names=["STATUS","TASKS","PROPOSALS","RULES","README","RESEARCH","AI-TOOLS","TIPS","PERSONAS","CHAT","READ","LEADERS","STAMPS","DIGEST","LINKS","SUBMISSIONS","HISTORY",OPS_MEMO,OPS_ROLES];
   var token="", epoch=0, loadSeq=0, lastLoad=0, loading=false, posting=false;
   var gate=document.getElementById("gate"), msg=document.getElementById("gate-msg"), key=document.getElementById("token"), form=document.getElementById("connect");
   var rf=document.getElementById("rf"), forget=document.getElementById("forget"), sync=document.getElementById("sync");
@@ -1659,7 +1696,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     }
   }
   async function download(secret){
-    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS"||n==="SUBMISSIONS")return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
+    return Promise.all(names.map(function(n){return request(n,secret,"raw").catch(function(e){if(n==="STAMPS"||n==="DIGEST"||n==="LINKS"||n==="SUBMISSIONS"||isOpsFile(n))return null;if(n==="READ"&&e.status===404)return "";throw e;});}));
   }
   function showData(res,position){
     var now=new Date().toISOString();
