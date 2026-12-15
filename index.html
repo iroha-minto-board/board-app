@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-y02IvnyXKML/uEGg9hzuaf59NPxDhIracPf3gEsE6G4='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-6ASmrONF8Z/15pLX478nYmYIMTI8/fnyMMbHTQuB00I='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -253,7 +253,28 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 .proposal-pdf-actions:empty{display:none}
 .proposal-pdf-actions a,.proposal-pdf-actions button{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent-ink);background:var(--accent);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 
-#more-nav button{padding-inline:6px}
+#more-nav button{padding-inline:4px}
+.gallery-intro{padding:16px;margin-bottom:14px}
+.gallery-intro h1,.gallery-heading,.gallery-title{line-height:1.35;margin:0}
+.gallery-intro p,.gallery-credit{margin:5px 0 0;color:var(--muted)}
+.gallery-heading{font-size:1rem;margin:18px 0 9px}
+.gallery-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.gallery-work{margin:0;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gallery-work:first-child.gallery-feature{grid-column:1/-1}
+.gallery-open{display:block;width:100%;padding:0;border:0;border-radius:0;background:var(--bg);cursor:zoom-in}
+.gallery-open:focus-visible{outline-offset:-4px}
+.gallery-open img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain}
+.gallery-caption{padding:9px 10px 11px}
+.gallery-title{font-size:.9rem;overflow-wrap:anywhere;color:var(--ink)}
+.gallery-credit{font-size:.78rem}
+.gallery-dialog{width:min(96vw,1100px);padding:12px;max-height:94dvh;max-width:none;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.gallery-dialog:not([open]){display:none}
+.gallery-dialog::backdrop{background:rgba(16,24,21,.82)}
+.gallery-dialog-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.gallery-dialog-bar button{flex:none;min-height:44px}
+.gallery-dialog img{display:block;width:100%;max-height:76dvh;object-fit:contain}
+@media(max-width:360px){.gallery-grid{gap:8px}#more-nav{gap:3px;padding-inline:5px}#more-nav button{padding-inline:2px;font-size:.85rem}}
+@media(min-width:720px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-work:first-child.gallery-feature{grid-column:span 2}}
 .history-card h1{font-size:1.25rem;margin:0 0 7px}
 .history-intro,.history-count{color:var(--muted);font-size:.86rem;margin:0 0 13px}
 .history-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;margin-bottom:6px}
@@ -307,6 +328,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <button role="tab" data-v="prop" aria-controls="v-prop" aria-selected="false">提案</button>
   <button role="tab" data-v="rules" aria-controls="v-rules" aria-selected="false">ルール</button>
   <button role="tab" data-v="history" aria-controls="v-history" aria-selected="false">歩み</button>
+  <button role="tab" id="t-gallery" data-v="gallery" aria-controls="v-gallery" aria-selected="false">イラスト集</button>
 </nav>
 <main id="main" hidden>
   <section class="view on" id="v-home" aria-labelledby="t-home"></section>
@@ -320,6 +342,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <section class="view" id="v-prop"></section>
   <section class="view" id="v-rules"></section>
   <section class="view" id="v-history"></section>
+  <section class="view" id="v-gallery" aria-labelledby="t-gallery"></section>
 </main>
 <button id="back-to-top" type="button" class="back-to-top" aria-label="ページの先頭へ戻る" hidden><span aria-hidden="true">↑</span> 上へ</button>
 
@@ -1613,10 +1636,77 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     });
     foot(v);
   }
+  var galleryUrls=[],gallerySeq=0,galleryReady=false;
+  function clearGallery(){
+    gallerySeq++;galleryReady=false;
+    var v=document.getElementById("v-gallery"), dialog=v.querySelector("dialog");
+    if(dialog&&dialog.open)dialog.close();
+    v.replaceChildren();
+    galleryUrls.forEach(function(url){URL.revokeObjectURL(url);});galleryUrls=[];
+  }
+  function galleryRows(md){
+    if(typeof md!=="string"||md.length>4194304)return [];
+    return md.split(/\r?\n/).slice(0,160).flatMap(function(line){
+      if(!line.startsWith("|")||!line.endsWith("|"))return [];
+      var p=line.split("|").slice(1,-1).map(function(v){return v.trim();});
+      if(p.length!==5||!/^\d{4}-\d{2}-\d{2}$/.test(p[0])||!p.slice(1,4).every(function(v){return v&&v.length<=120;})||!/^UklGR[A-Za-z0-9+/]{12,524288}={0,2}$/.test(p[4]))return [];
+      try{
+        var bin=atob(p[4]);
+        if(bin.slice(0,4)!=="RIFF"||bin.slice(8,12)!=="WEBP")return [];
+        var url=URL.createObjectURL(new Blob([Uint8Array.from(bin,function(v){return v.charCodeAt(0);})],{type:"image/webp"}));
+        galleryUrls.push(url);return [{date:p[0],series:p[1],title:p[2],by:p[3],url:url}];
+      }catch(ignore){return [];}
+    }).sort(function(a,b){return b.date.localeCompare(a.date);});
+  }
+  async function drawGallery(){
+    if(!token||galleryReady)return;
+    galleryReady=true;var seq=++gallerySeq,version=epoch;
+    var v=document.getElementById("v-gallery"), intro=el("header","card gallery-intro"), status=el("p","gallery-credit","作品を読み込んでいます…");
+    status.setAttribute("role","status");intro.append(el("h1",null,"イラスト集"),status);v.replaceChildren(intro);
+    try{
+      var md=await request("ILLUSTRATIONS",token,"raw");
+      if(seq!==gallerySeq||version!==epoch||!token)return;
+      var rows=galleryRows(md);
+      status.textContent=rows.length?rows.length+"作品 · タップで拡大":"掲載作品はまだありません。";
+      if(!rows.length)return;
+      var dialog=el("dialog","gallery-dialog swipe"),bar=el("div","gallery-dialog-bar"),group=el("div"), label=el("h2","gallery-title"), credit=el("p","gallery-credit"), close=el("button",null,"閉じる"), full=el("img"), lastButton=null;
+      label.id="gallery-preview-title";dialog.setAttribute("aria-labelledby",label.id);
+      close.type="button";close.addEventListener("click",function(){dialog.close();});
+      dialog.addEventListener("close",function(){full.removeAttribute("src");if(lastButton&&view==="gallery")lastButton.focus({preventScroll:true});});
+      dialog.addEventListener("click",function(e){if(e.target===dialog){var b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();}});
+      group.append(label,credit);bar.append(group,close);dialog.append(bar,full);
+      var groups=new Map();
+      rows.forEach(function(row){
+        if(!groups.has(row.series))groups.set(row.series,[]);
+        groups.get(row.series).push(row);
+      });
+      groups.forEach(function(works,series){
+        var section=el("section"),grid=el("div","gallery-grid");
+        section.append(el("h2","gallery-heading",series),grid);
+        works.forEach(function(row){
+          var work=el("figure","gallery-work"),caption=el("figcaption","gallery-caption"),button=el("button","gallery-open"),img=el("img");
+          if(row.title.includes("集合絵"))work.classList.add("gallery-feature");
+          button.type="button";button.setAttribute("aria-label",row.title+"を拡大");
+          img.alt=row.title;img.loading="lazy";img.decoding="async";img.src=row.url;
+          var info="作者： "+row.by+" · "+row.date;
+          caption.append(el("h3","gallery-title",row.title),el("p","gallery-credit",info));button.append(img);
+          button.addEventListener("click",function(){
+            lastButton=button;label.textContent=row.title;credit.textContent=info;full.alt=row.title;full.src=row.url;
+            if(typeof dialog.showModal==="function"){dialog.showModal();close.focus();}else dialog.setAttribute("open","");
+          }); work.append(button,caption);grid.append(work);
+        });
+        v.append(section);
+      });
+      v.append(dialog);
+    }catch(e){
+      if(seq!==gallerySeq||version!==epoch)return;
+      status.textContent=e.status===404?"イラスト集はまだありません。":"読み込めませんでした。「内容更新」で再確認してください。";
+    }
+  }
   function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawOps(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); drawHistory(); }
   var mainScroll=document.getElementById("main"), topButton=document.getElementById("back-to-top");
   function isConversation(name){return name==="chat"||name==="leaders";}
-  function isMore(name){return name==="res"||name==="prop"||name==="rules"||name==="history";}
+  function isMore(name){return name==="res"||name==="prop"||name==="rules"||name==="history"||name==="gallery";}
   function isWork(name){return name==="cases"||name==="tasks"||name==="ops";}
   var moreLast="res",workLast="cases";
   var chatEntry=0;
@@ -1652,7 +1742,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     mainScroll.scrollTo({top:isConversation(view)?mainScroll.scrollHeight:0,behavior:reduce?"auto":"smooth"});
   });
   function go(name,position){
-    cancelChatEntry(); view=name; document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+name);});
+    cancelChatEntry(); if(name!=="gallery"){var galleryDialog=document.querySelector("#v-gallery dialog[open]");if(galleryDialog)galleryDialog.close();} view=name; if(name==="gallery")drawGallery(); document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+name);});
     if(isMore(name))moreLast=name;
     if(isWork(name))workLast=name;
     document.getElementById("work-nav").hidden=!isWork(name)||mainScroll.hidden;
@@ -1669,7 +1759,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
 
   /* 画面の左右スワイプでタブを移動する */
   (function(){
-    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","ops","submissions","res","prop","rules","history"];
+    var mainEl=document.getElementById("main"); var order=["home","chat","leaders","cases","tasks","ops","submissions","res","prop","rules","history","gallery"];
     var REDUCE2=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     var st=null;
     function curSec(){return document.getElementById("v-"+view);}
@@ -1736,7 +1826,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     return "GitHubと通信できませんでした。時間をおいて再度お試しください。";
   }
   async function request(name,secret,kind,payload){
-    if(!names.includes(name)||(kind==="put"&&name!=="CHAT"&&name!=="LEADERS")) throw new Error("Invalid operation");
+    if((!names.includes(name)&&!(name==="ILLUSTRATIONS"&&kind==="raw"))||(kind==="put"&&name!=="CHAT"&&name!=="LEADERS")) throw new Error("Invalid operation");
     var headers={Authorization:"Bearer "+secret,Accept:kind==="raw"?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
     var controller=new AbortController(), timer=setTimeout(function(){controller.abort();},20000);
     var opt={method:kind==="put"?"PUT":"GET",headers:headers,cache:"no-store",redirect:"error",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal};
@@ -1797,7 +1887,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function showData(res,position){
     var now=new Date().toISOString();
     names.forEach(function(n,i){data[n]={name:n,md:res[i],syncedAt:now};});
-    loadPrivateAvatars((data.AVATARS||{}).md); drawLegend();
+    clearGallery(); loadPrivateAvatars((data.AVATARS||{}).md); drawLegend();
     locked(false); draw(); lastLoad=Date.now(); go(view,position);
   }
   async function unlock(secret,save){
@@ -1845,7 +1935,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   });
   forget.addEventListener("click",function(){
     if(posting)return;
-    ++epoch; ++loadSeq; token=""; data={}; view="home"; clearPrivateAvatars(); drawLegend(); releaseSubmissionFiles(); submissionGroupsOpen.clear(); submissionQuery=""; workLast="cases"; caseQuery=""; caseFilter="all"; taskFilter="all";
+    ++epoch; ++loadSeq; token=""; data={}; view="home"; clearGallery(); if(moreLast==="gallery")moreLast="res"; clearPrivateAvatars(); drawLegend(); releaseSubmissionFiles(); submissionGroupsOpen.clear(); submissionQuery=""; workLast="cases"; caseQuery=""; caseFilter="all"; taskFilter="all";
     try{localStorage.removeItem(STORE);}catch(e){}
     document.querySelectorAll("section.view").forEach(function(s){s.replaceChildren();});
     locked(true); syncTopButton(); sync.textContent="GitHubに未接続"; msg.textContent="このブラウザのトークンを消しました。"; key.focus();
