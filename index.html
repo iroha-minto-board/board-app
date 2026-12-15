@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-kfp/m9ep+1P/MdnNn/0JvdVtPW1mEIpBgFh4JT8pHrA='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-wtKVEgcd7QOUqyPEH4wPyxfI7cWTt4Edx01mEAoLW68='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -340,7 +340,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
   <button role="tab" data-v="prop" aria-controls="v-prop" aria-selected="false">提案</button>
   <button role="tab" data-v="rules" aria-controls="v-rules" aria-selected="false">ルール</button>
   <button role="tab" data-v="history" aria-controls="v-history" aria-selected="false">歩み</button>
-  <button role="tab" id="t-gallery" data-v="gallery" aria-controls="v-gallery" aria-selected="false">イラスト集</button>
+  <button role="tab" id="t-gallery" data-v="gallery" aria-controls="v-gallery" aria-selected="false">イラスト</button>
 </nav>
 <main id="main" hidden>
   <section class="view on" id="v-home" aria-labelledby="t-home"></section>
@@ -1677,7 +1677,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     if(!token||galleryReady)return;
     galleryReady=true;var seq=++gallerySeq,version=epoch;
     var v=document.getElementById("v-gallery"), intro=el("header","card gallery-intro"), status=el("p","gallery-credit","作品を読み込んでいます…");
-    status.setAttribute("role","status");intro.append(el("h1",null,"イラスト集"),status);v.replaceChildren(intro);
+    status.setAttribute("role","status");intro.append(el("h1",null,"イラスト"),status);v.replaceChildren(intro);
     try{
       var md=await request("ILLUSTRATIONS",token,"raw");
       if(seq!==gallerySeq||version!==epoch||!token)return;
@@ -1744,7 +1744,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       v.append(results,dialog);render();
     }catch(e){
       if(seq!==gallerySeq||version!==epoch)return;
-      status.textContent=e.status===404?"イラスト集はまだありません。":"読み込めませんでした。「内容更新」で再確認してください。";
+      status.textContent=e.status===404?"イラストはまだありません。":"読み込めませんでした。「内容更新」で再確認してください。";
     }
   }
   function draw(){ syncLabel(); drawHome(); document.getElementById("v-submissions").replaceChildren(submissionCard()); drawChat(); drawLeaders(); drawCases(); drawTasks(); drawOps(); drawMd("v-res","RESEARCH+AI-TOOLS"); drawMd("v-prop","PROPOSALS"); drawMd("v-rules","PERSONAS+RULES+TIPS"); drawHistory(); }
