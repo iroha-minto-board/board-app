@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-title" content="社内ポータル">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-HMXhGat1sTA63Z2kcTklxndwfm98qWbzTcVQ8L5nno8='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rSKEhs1OUAcSHEG5dO/20Iwnk11lKd6cDgn6bLjrjBo=' 'sha256-derIFLPUpG56wZ7U1tUPfhljLA5dFk8nVM1uVmw2YZs=' 'sha256-jLrov1WcqbqctKciU1cFZ/evQNyLYqG2T0Kppu51vQs=' 'sha256-v4pZK+rmDEZy3wFqL3coeUFhtXtDjPnR4JZOBtwR0eI='; style-src 'unsafe-inline'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <title>イロハミント社内ポータル</title>
 <style>
 /* layout: header on top, content scrolls, tab bar fixed at the bottom like a phone app */
@@ -26,7 +26,7 @@ header{position:relative}
 header h1{margin:0;padding-right:88px;font-size:clamp(15px,4.2vw,18px);font-weight:700;letter-spacing:.02em}
 .rfb{position:absolute;right:12px;top:calc(6px + env(safe-area-inset-top));min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .rfb:disabled{opacity:.6}
-.app-reload{margin:0 0 4px 8px;min-height:29px;padding:2px 9px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--accent);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.app-reload{display:inline-flex;align-items:center;text-decoration:none;margin:0 0 4px 8px;min-height:29px;padding:2px 9px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--accent);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .app-reload:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sync{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .sync.stale{color:var(--warn-ink);background:var(--warn-bg);padding:4px 8px;border-radius:6px;display:inline-block}
@@ -306,7 +306,7 @@ input[type=search]{width:100%;font:inherit;font-size:15px;padding:9px 12px;borde
 <header>
   <button id="rf" type="button" hidden class="rfb" aria-label="掲示板を更新">↻ 内容更新</button>
   <h1>イロハミント社内ポータル</h1>
-  <p class="sync" id="sync" role="status">GitHubに未接続</p><button type="button" id="app-reload" class="app-reload" aria-label="画面を最新版に更新">最新版に更新</button><button type="button" id="forget" class="forget-btn" hidden>トークンを消す</button>
+  <p class="sync" id="sync" role="status">GitHubに未接続</p><a id="app-reload" class="app-reload" href="./?app=20261217-ios" aria-label="画面を最新版に更新">最新版に更新</a><button type="button" id="forget" class="forget-btn" hidden>トークンを消す</button>
   <div class="legend" id="legend"></div>
 </header>
 <section id="gate" class="gate" aria-labelledby="gate-title">
@@ -725,10 +725,11 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   var DN={Claude:"くぅ",Shine:"しゃん",Muse:"みゅー",Grok:"ろこ",Gemini:"みに",Cursor:"うる"};
   var rosterBase=["Claude","Shine","Muse","Grok","Gemini","Cursor","湊音ヒロ"];
   var privateStaff=[], staffLabels=Object.create(null), staffAliases=Object.create(null);
-  function staffKey(value){return Object.hasOwn(staffAliases,value)?staffAliases[value]:value;}
+  function hasOwn(obj,key){return Object.prototype.hasOwnProperty.call(obj,key);}
+  function staffKey(value){return hasOwn(staffAliases,value)?staffAliases[value]:value;}
   function dn(t){
     var value=String(t==null?"":t), key=staffKey(value);
-    if(Object.hasOwn(staffLabels,key))return staffLabels[key];
+    if(hasOwn(staffLabels,key))return staffLabels[key];
     return value.replace(/Claude|Shine|Muse|Grok|Gemini|\bCursor\b/g,function(m){return DN[m];});
   }
   function readPrivateStaff(files){
@@ -770,7 +771,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       if(!files||typeof files!=="object"||Array.isArray(files))return;
       readPrivateStaff(files);
       rosterNames().forEach(function(name){
-        var encoded=files&&Object.hasOwn(files,name)?files[name]:null;
+        var encoded=files&&hasOwn(files,name)?files[name]:null;
         if(typeof encoded!=="string"||encoded.length>60000||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return;
         var bytes; try{bytes=atob(encoded);}catch(ignore){return;}
         if(bytes.length<20||bytes.slice(0,4)!=="RIFF"||bytes.slice(8,12)!=="WEBP")return;
@@ -782,7 +783,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
   function avatar(name,small){
     var n=(name||"").trim(); if(n==="うる") n="Cursor"; if(n==="くろ"||n==="くぅ") n="Claude"; var cls="av"+(small?" sm":"");
     n=staffKey(n);
-    if(Object.hasOwn(AV,n)||Object.hasOwn(privateAvatars,n)){var i=el("img",cls); i.alt=dn(n); i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=privateAvatars[n]||AV[n]; return i;}
+    if(hasOwn(AV,n)||hasOwn(privateAvatars,n)){var i=el("img",cls); i.alt=dn(n); i.width=small?20:36; i.height=small?20:36; i.addEventListener("error",function(){i.replaceWith(el("span",cls+" ini",dn(n).charAt(0)));},{once:true}); i.src=privateAvatars[n]||AV[n]; return i;}
     var s=el("span",cls+" ini",n==="湊音ヒロ"?"ヒ":(n==="Gemini"?"み":(dn(n).charAt(0)||"?"))); s.setAttribute("aria-hidden","true"); return s;
   }
   function nameTags(text){
@@ -1319,7 +1320,7 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       return t.rows.map(function(row){
         var v=ix.map(function(i){return row[i]?row[i].text.trim():"";});
         return {date:v[0],title:v[1],stamp:v[2],actor:v[3],proxy:v[4],memo:v[5]};
-      }).filter(function(row){return row.title&&row.actor&&Object.hasOwn(stampLabels,row.stamp);});
+      }).filter(function(row){return row.title&&row.actor&&hasOwn(stampLabels,row.stamp);});
     });
   }
   function stampMatches(title,keys){
@@ -2082,7 +2083,8 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
     msg.textContent="このブラウザのトークンを消しました。"; key.focus();
   });
   rf.addEventListener("click",refresh);
-  document.getElementById("app-reload").addEventListener("click",function(){
+  document.getElementById("app-reload").addEventListener("click",function(e){
+    e.preventDefault();
     if(posting){window.alert("送信が終わってから、最新版に更新してください。");return;}
     var draft=Array.from(document.querySelectorAll(".compose textarea")).some(function(field){return field.value.trim();});
     if((draft||key.value)&&!window.confirm("未送信の入力が消えます。画面を最新版に更新しますか？"))return;
