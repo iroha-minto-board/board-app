@@ -1684,6 +1684,16 @@ function i(e,t){return n(e,t)||a(e,t)||r()}function a(e,n){if(e){if(typeof e==`s
       }else box.appendChild(el("pre",null,entry[1]));
       v.appendChild(section);
     });
+    var backups=el("section","card ops-section");
+    var backupTitle=el("h3",null,"スタッフ別バックアップ");
+    var backupJump=el("button","btn","バックアップ");
+    backupTitle.tabIndex=-1;backupJump.type="button";
+    backupJump.addEventListener("click",function(){backupTitle.focus({preventScroll:true});backups.scrollIntoView({block:"start"});});
+    nav.appendChild(backupJump);
+    var backupLink=el("a","btn","スタッフ別の保管場所を開く");
+    backupLink.href="https://github.com/minatohiro-official/iroha-minto-board/tree/main/backups/staff";
+    backups.append(backupTitle,el("p",null,"スタッフ7人分のひな形です。開くには掲示板リポジトリへのアクセス権が必要です。本人だけに見せたい記録は保存しないでください。"),backupLink);
+    v.appendChild(backups);
     foot(v);
   }
   var galleryUrls=[],gallerySeq=0,galleryReady=false,galleryQuery="",galleryExpanded=new Set(),galleryObserver=null;
